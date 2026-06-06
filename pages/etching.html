@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>干法刻蚀工艺模拟器</title>
+    <style>
+        :root {
+            /* --- Apple HIG 标准调色板 --- */
+            --system-gray6: #F2F2F7;
+            --system-blue: #007AFF;
+            --label-color: #1D1D1F;
+            --secondary-label: #86868B;
+            --card-bg: #FFFFFF;
+            --border-color: #E5E5EA;
+            --system-green: #34C759;
+            --system-red: #FF3B30;
+            --system-yellow: #FFD60A;
+            --system-orange: #FF9500;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            background: var(--system-gray6);
+            color: var(--label-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 0.5px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+
+        .page-header h1 {
+            font-size: 2.2em;
+            font-weight: 600;
+            color: var(--label-color);
+            letter-spacing: -0.5px;
+            margin-bottom: 10px;
+        }
+
+        .page-header p {
+            color: var(--secondary-label);
+            font-size: 0.9em;
+            font-weight: 400;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 0.5px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px;
+            text-align: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+
+        .metric-card:hover {
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+            transform: translateY(-1px);
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: var(--secondary-label);
+            margin-bottom: 8px;
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: 600;
+            color: var(--label-color);
+        }
+
+        .metric-value.high { color: var(--system-green); }
+        .metric-value.medium { color: var(--system-orange); }
+        .metric-value.low { color: var(--system-red); }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .canvas-panel {
+            background: var(--card-bg);
+            border: 0.5px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+
+        .canvas-header {
+            background: var(--system-gray6);
+            padding: 12px 18px;
+            border-bottom: 0.5px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .canvas-title {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--label-color);
+            letter-spacing: -0.2px;
+        }
+
+        .canvas-status {
+            font-size: 0.8em;
+            color: var(--secondary-label);
+            font-weight: 500;
+        }
+
+        .canvas-status.active {
+            color: var(--system-green);
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            background: #F8F9FA;
+            height: 600px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            padding: 15px;
+            background: var(--system-gray6);
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8em;
+            color: var(--label-color);
+            font-weight: 500;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 0.5px solid var(--border-color);
+        }
+
+        .analysis-panel {
+            background: var(--card-bg);
+            border: 0.5px solid var(--border-color);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+
+        .analysis-header {
+            background: var(--system-gray6);
+            padding: 15px 20px;
+            border-bottom: 0.5px solid var(--border-color);
+        }
+
+        .analysis-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: var(--label-color);
+            letter-spacing: -0.3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .analysis-content {
+            padding: 20px;
+            max-height: 540px;
+            overflow-y: auto;
+        }
+
+        .analysis-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: var(--system-gray6);
+            border-radius: 12px;
+            border-left: 3px solid var(--border-color);
+        }
+
+        .analysis-section.warning {
+            border-left-color: var(--system-red);
+            background: rgba(255, 59, 48, 0.05);
+        }
+
+        .analysis-section.success {
+            border-left-color: var(--system-green);
+            background: rgba(52, 199, 89, 0.05);
+        }
+
+        .analysis-section.info {
+            border-left-color: var(--system-blue);
+            background: rgba(0, 122, 255, 0.05);
+        }
+
+        .section-title {
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--label-color);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-text {
+            font-size: 0.9em;
+            color: var(--secondary-label);
+            line-height: 1.6;
+        }
+
+        .section-text strong {
+            color: var(--label-color);
+            font-weight: 600;
+        }
+
+        .parameter-highlight {
+            display: inline-block;
+            padding: 2px 8px;
+            margin: 0 2px;
+            background: rgba(0, 122, 255, 0.1);
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--system-blue);
+        }
+
+        .defect-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            margin-right: 8px;
+            background: rgba(255, 59, 48, 0.1);
+            border: 0.5px solid var(--system-red);
+            border-radius: 6px;
+            font-size: 0.85em;
+            color: var(--system-red);
+            font-weight: 600;
+        }
+
+        .success-indicator {
+            display: inline-block;
+            padding: 3px 8px;
+            margin-right: 8px;
+            background: rgba(52, 199, 89, 0.1);
+            border: 0.5px solid var(--system-green);
+            border-radius: 6px;
+            font-size: 0.85em;
+            color: var(--system-green);
+            font-weight: 600;
+        }
+
+        .control-panel {
+            background: var(--card-bg);
+            border: 0.5px solid var(--border-color);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-label {
+            font-size: 0.9em;
+            color: var(--secondary-label);
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border-color);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--system-blue);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+        }
+
+        .slider-value {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: var(--label-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 1em;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', sans-serif;
+            font-weight: 600;
+            border: none;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: none;
+            letter-spacing: -0.3px;
+        }
+
+        .btn-primary {
+            background: var(--system-blue);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background: #0051D5;
+            box-shadow: 0 4px 16px rgba(0, 122, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--system-gray6);
+            color: var(--label-color);
+        }
+
+        .btn-secondary:hover {
+            background: #E5E5EA;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header h1 {
+                font-size: 1.5em;
+            }
+
+            .metric-value {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="page-header">
+            <h1>⚡ 干法刻蚀工艺模拟器 - ICP Etching</h1>
+            <p>INDUCTIVELY COUPLED PLASMA ETCHING | 工业级刻蚀工艺交互式教学</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="metric-card">
+                <div class="metric-label">刻蚀速率</div>
+                <div class="metric-value medium" id="etchRate">850 nm/min</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">侧壁垂直度</div>
+                <div class="metric-value high" id="anisotropy">96.5%</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">选择比 (Si:PR)</div>
+                <div class="metric-value high" id="selectivity">8.5:1</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-panel">
+                <div class="canvas-header">
+                    <span class="canvas-title">🔬 ICP 刻蚀腔体 & 硅片横截面实时视图</span>
+                    <span class="canvas-status" id="etchStatus">准备就绪</span>
+                </div>
+                <div class="canvas-wrapper">
+                    <canvas id="etchCanvas"></canvas>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #9b59b6;"></div>
+                        <span>光刻胶 (PR)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #34495e;"></div>
+                        <span>硅衬底 (Si)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #00d4ff;"></div>
+                        <span>等离子体</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff6b6b;"></div>
+                        <span>活性自由基</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffd93d;"></div>
+                        <span>离子束</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="analysis-panel">
+                <div class="analysis-header">
+                    <span class="analysis-title">
+                        <span>🎓</span>
+                        <span>专家机理分析 (Process Analysis)</span>
+                    </span>
+                </div>
+                <div class="analysis-content" id="analysisContent">
+                    <!-- 动态内容将由 JavaScript 生成 -->
+                </div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="control-row">
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>⚡ 源功率 (Source Power)</span>
+                        <span class="slider-value" id="sourcePowerValue">500W</span>
+                    </div>
+                    <input type="range" id="sourcePower" min="0" max="1000" step="10" value="500">
+                    <div style="font-size: 0.8em; color: #888;">控制等离子体密度和化学自由基数量</div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>🔌 偏压功率 (Bias Power)</span>
+                        <span class="slider-value" id="biasPowerValue">150W</span>
+                    </div>
+                    <input type="range" id="biasPower" min="0" max="500" step="10" value="150">
+                    <div style="font-size: 0.8em; color: #888;">控制离子的垂直轰击能量</div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>🔽 腔体压力 (Pressure)</span>
+                        <span class="slider-value" id="pressureValue">8 mTorr</span>
+                    </div>
+                    <input type="range" id="pressure" min="1" max="100" step="1" value="8">
+                    <div style="font-size: 0.8em; color: #888;">影响粒子平均自由程和方向性</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="startEtchBtn">执行刻蚀</button>
+                <button class="btn btn-secondary" id="resetBtn">重置</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('etchCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const params = {
+            sourcePower: 500,
+            biasPower: 150,
+            pressure: 8,
+            isEtching: false,
+            time: 0
+        };
+
+        // 核心物理变量
+        let etchDepth = 0;           // 向下刻蚀深度 (nm)
+        let undercutWidth = 0;       // 横向钻刻宽度 (nm)
+        let prThickness = 50;        // 光刻胶厚度 (nm)，初始值为满
+        let initialPrThickness = 50; // 初始光刻胶厚度
+        let particles = [];
+
+        function resizeCanvas() {
+            const wrapper = canvas.parentElement;
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight;
+        }
+
+        function initEtchData() {
+            etchDepth = 0;
+            undercutWidth = 0;
+            prThickness = initialPrThickness;
+            particles = [];
+        }
+
+        // 计算向下刻蚀速率 (nm/frame) - 与Source Power和Bias Power正相关
+        function calculateVerticalEtchRate() {
+            const sourceFactor = params.sourcePower / 1000; // 0 to 1
+            const biasFactor = params.biasPower / 500;       // 0 to 1
+            const pressureFactor = 100 / (params.pressure + 50); // 压力越高，速率越低
+
+            // 垂直刻蚀速率主要由偏压功率决定（离子轰击），源功率也有贡献
+            const baseRate = 0.8; // 基础速率
+            const rate = baseRate * (0.4 + sourceFactor * 0.3) * (0.3 + biasFactor * 0.7) * pressureFactor;
+
+            return Math.max(0.2, Math.min(2.5, rate)); // 限制在合理范围
+        }
+
+        // 计算横向钻刻速率 (nm/frame) - 化学属性
+        // 当Source Power高、Pressure高，且Bias Power极低时，横向钻刻大幅增加
+        function calculateUndercutRate() {
+            const sourceFactor = params.sourcePower / 1000;
+            const biasFactor = params.biasPower / 500;
+            const pressureFactor = params.pressure / 100;
+
+            // 横向钻刻主要发生在化学刻蚀主导时
+            // 高源功率 + 高压力 + 低偏压 = 严重钻刻
+            let undercutRate = 0;
+
+            if (sourceFactor > 0.6 && biasFactor < 0.2 && pressureFactor > 0.3) {
+                // 严重的各向同性刻蚀
+                undercutRate = 0.6 * sourceFactor * pressureFactor;
+            } else if (sourceFactor > 0.4 && biasFactor < 0.3) {
+                // 中等钻刻
+                undercutRate = 0.2 * sourceFactor;
+            } else {
+                // 垂直刻蚀主导，钻刻很小
+                undercutRate = 0.02; // 基础钻刻
+            }
+
+            return Math.max(0, Math.min(1.5, undercutRate));
+        }
+
+        // 计算光刻胶消耗速率 (nm/frame) - 物理属性
+        // 当Bias Power极高时，光刻胶厚度迅速减小
+        function calculatePRErosionRate() {
+            const biasFactor = params.biasPower / 500;
+
+            // 光刻胶消耗主要由高能离子轰击造成
+            // 高偏压功率 = 快速消耗
+            let erosionRate;
+
+            if (biasFactor > 0.7) {
+                // 严重消耗：高能离子无差别轰击
+                erosionRate = 0.25 * biasFactor;
+            } else if (biasFactor > 0.4) {
+                // 中等消耗
+                erosionRate = 0.08 * biasFactor;
+            } else if (biasFactor > 0.2) {
+                // 正常消耗
+                erosionRate = 0.02;
+            } else {
+                // 几乎不消耗
+                erosionRate = 0.005;
+            }
+
+            return Math.max(0, Math.min(0.5, erosionRate));
+        }
+
+        function calculateEtchRate() {
+            // 转换为 nm/min 显示（假设每帧对应0.1秒）
+            const verticalRatePerFrame = calculateVerticalEtchRate();
+            return verticalRatePerFrame * 600; // 转换为 nm/min
+        }
+
+        function calculateAnisotropy() {
+            const sourceFactor = params.sourcePower / 1000;
+            const biasFactor = params.biasPower / 500;
+            const pressureFactor = params.pressure / 100;
+
+            if (biasFactor > 0.2 && biasFactor < 0.4 && sourceFactor > 0.3 && sourceFactor < 0.7 && pressureFactor < 0.2) {
+                return 95 + Math.random() * 4;
+            }
+
+            if (sourceFactor > 0.7 && biasFactor < 0.1) {
+                return 40 + Math.random() * 20;
+            }
+
+            if (sourceFactor < 0.2 && biasFactor > 0.7) {
+                return 90 + Math.random() * 8;
+            }
+
+            return 70 + Math.random() * 20;
+        }
+
+        function calculateSelectivity() {
+            const sourceFactor = params.sourcePower / 1000;
+            const biasFactor = params.biasPower / 500;
+
+            if (biasFactor > 0.7) {
+                return 2 + Math.random() * 2;
+            }
+
+            if (biasFactor > 0.2 && biasFactor < 0.4) {
+                return 7 + Math.random() * 4;
+            }
+
+            if (sourceFactor > 0.7 && biasFactor < 0.2) {
+                return 10 + Math.random() * 5;
+            }
+
+            return 5 + Math.random() * 5;
+        }
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                const centerX = canvas.width / 2;
+                const gapWidth = 120;
+                const gapStart = centerX - gapWidth / 2;
+                const gapEnd = centerX + gapWidth / 2;
+
+                this.x = gapStart + Math.random() * gapWidth;
+                this.y = 0;
+
+                const sourceFactor = params.sourcePower / 1000;
+                const biasFactor = params.biasPower / 500;
+                const pressureFactor = params.pressure / 100;
+
+                const isChemical = sourceFactor > 0.7 && biasFactor < 0.1;
+                const isPhysical = sourceFactor < 0.2 && biasFactor > 0.7;
+
+                if (isChemical) {
+                    // 化学刻蚀：粒子向四面八方扩散
+                    this.vx = (Math.random() - 0.5) * 4;
+                    this.vy = 1 + Math.random() * 2;
+                    this.type = 'chemical';
+                    this.color = 'rgba(255, 107, 107, 0.8)';
+                } else if (isPhysical) {
+                    // 物理刻蚀：粒子垂直向下
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = 4 + Math.random() * 3;
+                    this.type = 'physical';
+                    this.color = 'rgba(255, 217, 61, 0.9)';
+                } else {
+                    // 平衡刻蚀：粒子有一定的方向性
+                    this.vx = (Math.random() - 0.5) * 1.5;
+                    this.vy = 2 + Math.random() * 2;
+                    this.type = 'balanced';
+                    this.color = 'rgba(0, 212, 255, 0.8)';
+                }
+
+                this.size = 2 + Math.random() * 2;
+                this.life = 1;
+            }
+
+            update() {
+                const sourceFactor = params.sourcePower / 1000;
+                const biasFactor = params.biasPower / 500;
+
+                const isChemical = sourceFactor > 0.7 && biasFactor < 0.1;
+
+                if (isChemical) {
+                    // 化学刻蚀：粒子更容易横向扩散
+                    this.vx += (Math.random() - 0.5) * 0.5;
+                    this.vy += (Math.random() - 0.5) * 0.3;
+                } else {
+                    // 物理刻蚀：粒子保持垂直方向
+                    this.vx *= 0.99;
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= 0.01;
+
+                // 粒子到达硅片表面时发生刻蚀
+                if (this.y > 330) {
+                    this.etch();
+                    this.life = 0;
+                }
+            }
+
+            etch() {
+                const centerX = canvas.width / 2;
+                const gapStart = centerX - 60;
+                const gapEnd = centerX + 60;
+
+                // 只在开口区域进行刻蚀
+                if (this.x > gapStart && this.x < gapEnd) {
+                    const sourceFactor = params.sourcePower / 1000;
+                    const biasFactor = params.biasPower / 500;
+
+                    const isChemical = sourceFactor > 0.7 && biasFactor < 0.1;
+                    const isPhysical = sourceFactor < 0.2 && biasFactor > 0.7;
+
+                    if (isChemical) {
+                        // 化学刻蚀：增加横向钻刻
+                        const undercuts = calculateUndercutRate();
+                        undercutWidth += undercuts * 0.5; // 每个粒子贡献一点钻刻
+                    }
+
+                    // 物理刻蚀：消耗光刻胶
+                    if (isPhysical) {
+                        const prErosion = calculatePRErosionRate();
+                        prThickness -= prErosion * 2; // 高能离子消耗更多光刻胶
+                    } else if (this.type === 'balanced') {
+                        const prErosion = calculatePRErosionRate();
+                        prThickness -= prErosion * 0.5; // 正常消耗
+                    }
+                }
+
+                // 确保光刻胶厚度不为负
+                prThickness = Math.max(0, prThickness);
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function drawBackground() {
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#0a0a0a');
+            gradient.addColorStop(0.5, '#0f0f1a');
+            gradient.addColorStop(1, '#1a1a2e');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawPlasmaGlow() {
+            if (!params.isEtching) return;
+
+            const centerX = canvas.width / 2;
+            const sourceFactor = params.sourcePower / 1000;
+
+            const gradient = ctx.createRadialGradient(centerX, 150, 0, centerX, 150, 200);
+            const intensity = 0.1 + sourceFactor * 0.2;
+            gradient.addColorStop(0, `rgba(0, 212, 255, ${intensity})`);
+            gradient.addColorStop(0.5, `rgba(0, 212, 255, ${intensity * 0.5})`);
+            gradient.addColorStop(1, 'rgba(0, 212, 255, 0)');
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, 280);
+        }
+
+        function drawSilicon() {
+            const siliconY = 330;
+            const siliconHeight = 250;
+            const centerX = canvas.width / 2;
+            const gapWidth = 120; // 光刻胶开口宽度
+            const gapStart = centerX - gapWidth / 2;
+            const gapEnd = centerX + gapWidth / 2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, siliconY);
+
+            // 左侧：没有刻蚀的区域
+            ctx.lineTo(gapStart, siliconY);
+
+            // 中间：刻蚀区域 - 绘制沟槽的多边形形状
+            if (etchDepth > 0) {
+                // 沟槽底部（考虑钻刻效应）
+                const bottomY = siliconY + etchDepth;
+
+                // 如果有横向钻刻，沟槽底部比顶部宽
+                if (undercutWidth > 0) {
+                    const undercutsLeft = gapStart - undercutWidth;
+                    const undercutsRight = gapEnd + undercutWidth;
+
+                    // 绘制"葫芦形"或"倒梯形"沟槽
+                    // 从左侧向下
+                    ctx.lineTo(gapStart, siliconY);
+                    ctx.lineTo(gapStart, bottomY * 0.3); // 稍微向下
+                    ctx.lineTo(undercutsLeft, bottomY * 0.6); // 向左钻刻
+                    ctx.lineTo(undercutsLeft, bottomY); // 到达底部左侧
+                    ctx.lineTo(undercutsRight, bottomY); // 底部（考虑钻刻）
+                    ctx.lineTo(undercutsRight, bottomY * 0.6); // 向右钻刻
+                    ctx.lineTo(gapEnd, bottomY * 0.3); // 稍微向上
+                    ctx.lineTo(gapEnd, siliconY); // 回到表面
+                } else {
+                    // 垂直刻蚀，沟槽侧壁平直
+                    ctx.lineTo(gapStart, siliconY);
+                    ctx.lineTo(gapStart, bottomY);
+                    ctx.lineTo(gapEnd, bottomY);
+                    ctx.lineTo(gapEnd, siliconY);
+                }
+            } else {
+                // 没有刻蚀，表面平整
+                ctx.lineTo(gapStart, siliconY);
+                ctx.lineTo(gapEnd, siliconY);
+            }
+
+            // 右侧：没有刻蚀的区域
+            ctx.lineTo(canvas.width, siliconY);
+            ctx.lineTo(canvas.width, siliconY + siliconHeight);
+            ctx.lineTo(0, siliconY + siliconHeight);
+            ctx.closePath();
+
+            // 硅衬底渐变填充
+            const siliconGradient = ctx.createLinearGradient(0, siliconY, 0, siliconY + siliconHeight);
+            siliconGradient.addColorStop(0, '#34495e');
+            siliconGradient.addColorStop(0.5, '#2c3e50');
+            siliconGradient.addColorStop(1, '#1a252f');
+
+            ctx.fillStyle = siliconGradient;
+            ctx.fill();
+
+            // 边框线
+            ctx.strokeStyle = '#00ffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // 绘制刻蚀深度标注
+            if (etchDepth > 10) {
+                const centerX = canvas.width / 2;
+                const bottomY = siliconY + etchDepth;
+
+                // 深度标注线
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+
+                // 左侧标注线
+                ctx.beginPath();
+                ctx.moveTo(centerX - 80, siliconY);
+                ctx.lineTo(centerX - 80, bottomY);
+                ctx.stroke();
+
+                // 箭头
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(centerX - 83, siliconY);
+                ctx.lineTo(centerX - 77, siliconY);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(centerX - 83, bottomY);
+                ctx.lineTo(centerX - 77, bottomY);
+                ctx.stroke();
+
+                // 深度数值
+                ctx.fillStyle = '#1D1D1F';
+                ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(`${etchDepth.toFixed(1)}nm`, centerX - 90, (siliconY + bottomY) / 2 + 5);
+            }
+
+            // 绘制横向钻刻宽度标注
+            if (undercutWidth > 5) {
+                const centerX = canvas.width / 2;
+                const gapStart = centerX - 60;
+                const bottomY = siliconY + etchDepth;
+
+                // 钻刻宽度标注
+                ctx.strokeStyle = '#ffd93d';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+
+                // 底部宽度标注线
+                ctx.beginPath();
+                ctx.moveTo(gapStart - undercutWidth, bottomY + 10);
+                ctx.lineTo(gapStart + 120 + undercutWidth, bottomY + 10);
+                ctx.stroke();
+
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#1D1D1F';
+                ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`钻刻: +${undercutWidth.toFixed(1)}nm`, centerX, bottomY + 25);
+            }
+        }
+
+        function drawPhotoresist() {
+            const siliconY = 330;
+            const centerX = canvas.width / 2;
+            const gapWidth = 120;
+            const gapStart = centerX - gapWidth / 2;
+            const gapEnd = centerX + gapWidth / 2;
+
+            // 当前光刻胶厚度（从初始值减去消耗）
+            const currentThickness = prThickness;
+
+            if (currentThickness <= 0) return; // 光刻胶已耗尽
+
+            // 绘制光刻胶的多边形形状
+            ctx.beginPath();
+
+            // 左侧：完整的光刻胶层
+            ctx.moveTo(0, siliconY - currentThickness);
+            ctx.lineTo(gapStart, siliconY - currentThickness);
+            ctx.lineTo(gapStart, siliconY);
+
+            // 中间：开口区域（没有光刻胶）
+            ctx.lineTo(gapEnd, siliconY);
+
+            // 右侧：完整的光刻胶层
+            ctx.lineTo(gapEnd, siliconY - currentThickness);
+            ctx.lineTo(canvas.width, siliconY - currentThickness);
+            ctx.lineTo(canvas.width, siliconY);
+            ctx.lineTo(0, siliconY);
+            ctx.closePath();
+
+            // 光刻胶渐变填充（紫色）
+            const prGradient = ctx.createLinearGradient(0, siliconY - currentThickness, 0, siliconY);
+            prGradient.addColorStop(0, '#bb8fce');
+            prGradient.addColorStop(1, '#9b59b6');
+
+            ctx.fillStyle = prGradient;
+            ctx.fill();
+
+            // 光刻胶边框
+            ctx.strokeStyle = '#9b59b6';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // 绘制光刻胶厚度标注
+            ctx.fillStyle = '#1D1D1F';
+            ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+            ctx.textAlign = 'left';
+
+            // 左侧厚度标注
+            const thicknessPercent = (currentThickness / initialPrThickness) * 100;
+            const thicknessColor = thicknessPercent < 30 ? '#ff4444' : '#bb8fce';
+
+            ctx.fillStyle = thicknessColor;
+            ctx.fillText(`PR: ${currentThickness.toFixed(1)}nm (${thicknessPercent.toFixed(0)}%)`, 20, siliconY - currentThickness - 10);
+
+            // 如果光刻胶消耗严重，显示警告
+            if (thicknessPercent < 30) {
+                ctx.fillStyle = '#1D1D1F';
+                ctx.font = '600 14px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+                ctx.fillText('⚠️ 掩膜即将耗尽!', 20, siliconY - currentThickness - 30);
+            }
+        }
+
+        function drawScale() {
+            const siliconY = 330;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillStyle = 'rgba(29, 29, 31, 0.6)';
+            ctx.font = '11px -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif';
+            ctx.textAlign = 'left';
+
+            for (let i = 0; i <= 15; i++) {
+                const y = siliconY - i * 10;
+                ctx.beginPath();
+                ctx.moveTo(canvas.width - 50, y);
+                ctx.lineTo(canvas.width - 40, y);
+                ctx.stroke();
+
+                if (i % 5 === 0) {
+                    ctx.fillText(`${i * 10}nm`, canvas.width - 35, y + 3);
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBackground();
+            drawPlasmaGlow();
+            drawSilicon();
+            drawPhotoresist();
+            drawScale();
+
+            if (params.isEtching) {
+                // 检查光刻胶是否耗尽
+                if (prThickness <= 0) {
+                    // 光刻胶耗尽，自动停止刻蚀
+                    params.isEtching = false;
+                    startBtn.textContent = '执行刻蚀';
+                    startBtn.style.background = '';
+                    document.getElementById('etchStatus').textContent = '光刻胶已耗尽！';
+                    document.getElementById('etchStatus').classList.remove('active');
+                } else {
+                    // 每帧更新物理变量
+                    const verticalRate = calculateVerticalEtchRate();
+                    const undercutRate = calculateUndercutRate();
+                    const prErosionRate = calculatePRErosionRate();
+
+                    // 更新核心物理变量
+                    etchDepth += verticalRate;
+                    undercutWidth += undercutRate;
+                    prThickness -= prErosionRate;
+
+                    // 限制最大刻蚀深度
+                    etchDepth = Math.min(150, etchDepth);
+                    // 限制最大钻刻宽度
+                    undercutWidth = Math.min(60, undercutWidth);
+                    // 确保光刻胶厚度不为负
+                    prThickness = Math.max(0, prThickness);
+
+                    // 生成粒子
+                    const particleCount = Math.floor(params.sourcePower / 100) + 3;
+                    for (let i = 0; i < particleCount; i++) {
+                        particles.push(new Particle());
+                    }
+
+                    params.time += 1;
+
+                    // 定期更新仪表板
+                    if (params.time % 30 === 0) {
+                        updateDashboard();
+                    }
+                }
+            }
+
+            // 更新和绘制粒子
+            particles = particles.filter(p => p.life > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            // 限制粒子数量
+            if (particles.length > 300) {
+                particles = particles.slice(-300);
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        function updateDashboard() {
+            const etchRate = calculateEtchRate();
+            const anisotropy = calculateAnisotropy();
+            const selectivity = calculateSelectivity();
+
+            document.getElementById('etchRate').textContent = `${etchRate.toFixed(0)} nm/min`;
+            document.getElementById('anisotropy').textContent = `${anisotropy.toFixed(1)}%`;
+            document.getElementById('selectivity').textContent = `${selectivity.toFixed(1)}:1`;
+
+            const anisotropyElement = document.getElementById('anisotropy');
+            if (anisotropy >= 90) {
+                anisotropyElement.className = 'metric-value high';
+            } else if (anisotropy >= 70) {
+                anisotropyElement.className = 'metric-value medium';
+            } else {
+                anisotropyElement.className = 'metric-value low';
+            }
+
+            const selectivityElement = document.getElementById('selectivity');
+            if (selectivity >= 7) {
+                selectivityElement.className = 'metric-value high';
+            } else if (selectivity >= 4) {
+                selectivityElement.className = 'metric-value medium';
+            } else {
+                selectivityElement.className = 'metric-value low';
+            }
+
+            // 显示当前刻蚀深度和光刻胶状态
+            const thicknessPercent = (prThickness / initialPrThickness) * 100;
+
+            // 更新专家机理分析
+            updateExpertAnalysis(etchRate, anisotropy, selectivity);
+        }
+
+        function updateExpertAnalysis(etchRate, anisotropy, selectivity) {
+            const analysisContent = document.getElementById('analysisContent');
+            const sourceFactor = params.sourcePower / 1000;
+            const biasFactor = params.biasPower / 500;
+            const pressureFactor = params.pressure / 100;
+
+            let html = '';
+
+            // 判断工艺类型
+            const isUndercut = sourceFactor > 0.7 && biasFactor < 0.1;
+            const isPoorSelectivity = sourceFactor < 0.3 && biasFactor > 0.7;
+            const isGoldenZone = sourceFactor >= 0.4 && sourceFactor <= 0.6 && biasFactor >= 0.2 && biasFactor <= 0.3;
+
+            if (isUndercut) {
+                html += `
+                    <div class="analysis-section warning">
+                        <div class="section-title">
+                            <span class="defect-indicator">⚠️ 缺陷</span>
+                            <span>钻刻现象 (Undercut)</span>
+                        </div>
+                        <div class="section-text">
+                            <strong>各向同性刻蚀</strong>：当前参数配置导致<strong>化学刻蚀占主导</strong>。<br><br>
+                            <span class="parameter-highlight">源功率 ${params.sourcePower}W</span> 产生大量化学活性自由基，但
+                            <span class="parameter-highlight">偏压 ${params.biasPower}W</span> 过低，缺乏向下的离子引导。<br><br>
+                            <strong>现象</strong>：气体分子<strong>向四面八方扩散</strong>，不仅向下刻蚀，还会<strong>横向掏空光刻胶下方</strong>的硅材料，破坏电路结构。<br><br>
+                            <strong>后果</strong>：侧壁垂直度 <strong>${anisotropy.toFixed(1)}%</strong>（远低于90%），图形失真严重。
+                        </div>
+                    </div>
+                `;
+            } else if (isPoorSelectivity) {
+                html += `
+                    <div class="analysis-section warning">
+                        <div class="section-title">
+                            <span class="defect-indicator">⚠️ 缺陷</span>
+                            <span>选择比极差 (Poor Selectivity)</span>
+                        </div>
+                        <div class="section-text">
+                            <strong>物理溅射轰击</strong>：当前参数配置导致<strong>离子轰击占绝对主导</strong>。<br><br>
+                            <span class="parameter-highlight">偏压 ${params.biasPower}W</span> 产生高能离子，像子弹一样无差别轰击晶圆表面。虽然方向绝对垂直，但<strong>光刻胶被剧烈消耗</strong>。<br><br>
+                            <strong>现象</strong>：硅片被快速刻蚀，但<strong>掩膜层迅速减薄</strong>。如果光刻胶被彻底打穿，下方硅片将遭受严重破坏。<br><br>
+                            <strong>后果</strong>：选择比仅 <strong>${selectivity.toFixed(1)}:1</strong>（应 >5:1），光刻胶损耗过快。
+                        </div>
+                    </div>
+                `;
+            } else if (isGoldenZone) {
+                html += `
+                    <div class="analysis-section success">
+                        <div class="section-title">
+                            <span class="success-indicator">✅ 完美</span>
+                            <span>物理化学协同 (RIE)</span>
+                        </div>
+                        <div class="section-text">
+                            <strong>反应离子刻蚀 (RIE)</strong>：达到<strong>完美的动态平衡</strong>！<br><br>
+                            <span class="parameter-highlight">源功率 ${params.sourcePower}W</span> 产生适量自由基，负责化学反应；
+                            <span class="parameter-highlight">偏压 ${params.biasPower}W</span> 提供适度的向下加速。<br><br>
+                            <strong>机理</strong>：偏压引导离子<strong>垂直向下</strong>，精准砸开底部的化学键；源功率产生的自由基迅速附着并发生化学反应。<strong>侧壁</strong>因为没有离子的垂直轰击，<strong>免受化学腐蚀</strong>。<br><br>
+                            <strong>结果</strong>：形成完美的<strong>各向异性</strong>垂直深孔，侧壁垂直度 <strong>${anisotropy.toFixed(1)}%</strong>，选择比 <strong>${selectivity.toFixed(1)}:1</strong>。
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="analysis-section info">
+                        <div class="section-title">
+                            <span>📊 工艺分析</span>
+                        </div>
+                        <div class="section-text">
+                            <strong>当前参数组合</strong>：<span class="parameter-highlight">源 ${params.sourcePower}W</span> +
+                            <span class="parameter-highlight">偏压 ${params.biasPower}W</span> +
+                            <span class="parameter-highlight">压力 ${params.pressure}mTorr</span><br><br>
+                            <strong>刻蚀速率</strong>：${etchRate.toFixed(0)} nm/min<br>
+                            <strong>侧壁垂直度</strong>：${anisotropy.toFixed(1)}%<br>
+                            <strong>选择比</strong>：${selectivity.toFixed(1)}:1<br><br>
+                            <em>调整滑块以观察不同工艺参数对刻蚀结果的影响</em>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 添加工艺参数总结
+            html += `
+                <div class="analysis-section">
+                    <div class="section-title">🔬 参数影响分析</div>
+                    <div class="section-text">
+                        <strong>源功率 (${params.sourcePower}W)</strong>：${params.sourcePower > 600 ? '高' : params.sourcePower < 300 ? '低' : '中等'} -
+                        ${params.sourcePower > 600 ? '产生大量自由基，化学活性强' : params.sourcePower < 300 ? '自由基较少，以物理刻蚀为主' : '自由基浓度适中'}<br><br>
+                        <strong>偏压功率 (${params.biasPower}W)</strong>：${params.biasPower > 300 ? '高' : params.biasPower < 100 ? '低' : '中等'} -
+                        ${params.biasPower > 300 ? '离子能量强，垂直轰击剧烈' : params.biasPower < 100 ? '离子能量弱，缺乏方向性' : '离子能量适中'}<br><br>
+                        <strong>腔体压力 (${params.pressure}mTorr)</strong>：${params.pressure > 50 ? '高' : params.pressure < 10 ? '低' : '中等'} -
+                        ${params.pressure > 50 ? '平均自由程短，散射严重' : params.pressure < 10 ? '平均自由程长，方向性好' : '平均自由程适中'}
+                    </div>
+                </div>
+            `;
+
+            analysisContent.innerHTML = html;
+        }
+
+        const sourcePowerSlider = document.getElementById('sourcePower');
+        const biasPowerSlider = document.getElementById('biasPower');
+        const pressureSlider = document.getElementById('pressure');
+        const startBtn = document.getElementById('startEtchBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        sourcePowerSlider.addEventListener('input', (e) => {
+            params.sourcePower = parseInt(e.target.value);
+            document.getElementById('sourcePowerValue').textContent = `${params.sourcePower}W`;
+            if (!params.isEtching) {
+                updateDashboard();
+            }
+        });
+
+        biasPowerSlider.addEventListener('input', (e) => {
+            params.biasPower = parseInt(e.target.value);
+            document.getElementById('biasPowerValue').textContent = `${params.biasPower}W`;
+            if (!params.isEtching) {
+                updateDashboard();
+            }
+        });
+
+        pressureSlider.addEventListener('input', (e) => {
+            params.pressure = parseInt(e.target.value);
+            document.getElementById('pressureValue').textContent = `${params.pressure} mTorr`;
+            if (!params.isEtching) {
+                updateDashboard();
+            }
+        });
+
+        startBtn.addEventListener('click', () => {
+            params.isEtching = !params.isEtching;
+
+            if (params.isEtching) {
+                startBtn.textContent = '停止刻蚀';
+                startBtn.style.background = 'var(--system-red)';
+                document.getElementById('etchStatus').textContent = '刻蚀进行中...';
+                document.getElementById('etchStatus').classList.add('active');
+            } else {
+                startBtn.textContent = '继续刻蚀';
+                startBtn.style.background = '';
+                document.getElementById('etchStatus').textContent = '刻蚀已暂停';
+                document.getElementById('etchStatus').classList.remove('active');
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            params.isEtching = false;
+            params.time = 0;
+            particles = [];
+            initEtchData(); // 重置所有物理变量
+
+            startBtn.textContent = '执行刻蚀';
+            startBtn.style.background = 'var(--system-blue)';
+            document.getElementById('etchStatus').textContent = '准备就绪';
+            document.getElementById('etchStatus').classList.remove('active');
+
+            updateDashboard();
+        });
+
+        function init() {
+            resizeCanvas();
+            initEtchData(); // 初始化物理变量
+            window.addEventListener('resize', resizeCanvas);
+            updateDashboard();
+            animate();
+
+            console.log('⚡ 干法刻蚀工艺模拟器已启动（教育版）');
+            console.log('🎓 新增：真实物理形貌模拟');
+            console.log('📊 核心变量：etchDepth, undercutWidth, prThickness');
+        }
+
+        init();
+    </script>
+</body>
+</html>

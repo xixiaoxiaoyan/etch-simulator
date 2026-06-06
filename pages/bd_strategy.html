@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>半导体BD核心战略画布</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 40px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .header {
+            background: #004792;
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            letter-spacing: 1px;
+        }
+        .tabs {
+            display: flex;
+            background: #eef2f5;
+            border-bottom: 1px solid #dcdcdc;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 15px 20px;
+            text-align: center;
+            background: none;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .tab-btn:hover {
+            background: #e1e8ed;
+            color: #004792;
+        }
+        .tab-btn.active {
+            background: #fff;
+            color: #004792;
+            border-bottom: 3px solid #004792;
+        }
+        .content-area {
+            padding: 40px;
+            min-height: 300px;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            background: #fafcff;
+            border-left: 4px solid #004792;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #004792;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+        }
+        .card p {
+            margin-bottom: 0;
+            line-height: 1.6;
+            color: #444;
+            font-size: 15px;
+        }
+        .highlight {
+            font-weight: bold;
+            color: #d9534f;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>半导体BD核心战略画布 (东微电子版)</h1>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab(event, 'tab1')">🏢 面向晶圆厂大客户</button>
+        <button class="tab-btn" onclick="openTab(event, 'tab2')">🏛️ 面向政府与园区</button>
+        <button class="tab-btn" onclick="openTab(event, 'tab3')">💰 面向投资机构 (VC/PE)</button>
+        <button class="tab-btn" onclick="openTab(event, 'tab4')">🔄 内部协同与调研</button>
+    </div>
+
+    <div class="content-area">
+        <!-- 晶圆厂大客户 -->
+        <div id="tab1" class="tab-content active">
+            <div class="card">
+                <h3>🧠 核心商业逻辑</h3>
+                <p>买的不是材料，是<span class="highlight">供应链安全（备胎转正）</span>与<span class="highlight">FEMP生态协同</span>。通过一站式解决方案，极大降低大厂新产线爬坡的试错成本。</p>
+            </div>
+            <div class="card">
+                <h3>📜 利用的政策红利</h3>
+                <p>科技自立自强战略、半导体底层材料与设备"卡脖子"攻坚、国产替代硬性指标。</p>
+            </div>
+            <div class="card">
+                <h3>💬 BD黄金话术</h3>
+                <p>"王总，我们不仅能提供满足3-5nm制程的独家钌靶材，我们的直线电机也通过了头部客户验证。导入东微的FEMP生态，您不是在买零件，而是在为百亿产线买一份自主可控的'断供险'。"</p>
+            </div>
+        </div>
+
+        <!-- 政府与园区 -->
+        <div id="tab2" class="tab-content">
+            <div class="card">
+                <h3>🧠 核心商业逻辑</h3>
+                <p>拉动地方高端制造业GDP，打造<span class="highlight">"中原半导体生态圈"</span>枢纽。通过自身链主地位，吸引上下游企业落户。</p>
+            </div>
+            <div class="card">
+                <h3>📜 利用的政策红利</h3>
+                <p>工信部"重点小巨人"扶持政策、地方科技引导资金、低息科创贷及拿地优惠。</p>
+            </div>
+            <div class="card">
+                <h3>💬 BD黄金话术</h3>
+                <p>"领导，作为年营收破15亿的国家级重点小巨人，东微电子落地不仅带来税收，更能作为'链主'吸引封测、设备零部件等上下游企业聚拢，直接拔高区域的高端制造产业定位。"</p>
+            </div>
+        </div>
+
+        <!-- 投资机构 -->
+        <div id="tab3" class="tab-content">
+            <div class="card">
+                <h3>🧠 核心商业逻辑</h3>
+                <p><span class="highlight">高增速、高壁垒、Pre-IPO准独角兽标的</span>。靠资本并购缩短技术差距，以惊人增速冲击300亿市值预期。</p>
+            </div>
+            <div class="card">
+                <h3>📜 利用的政策红利</h3>
+                <p>国家大基金三期重点注资方向（材料+设备）、科创板/北交所对硬科技企业的绿色通道。</p>
+            </div>
+            <div class="card">
+                <h3>💬 BD黄金话术</h3>
+                <p>"东微的营收在3年内从5亿跃升至15亿，且在国内独家量产钴铁硼等MRAM核心靶材。我们已经完成了从单点突破到FEMP全链条的布局，现阶段进入，是对抗周期的确定性IPO红利。"</p>
+            </div>
+        </div>
+
+        <!-- 内部协同 -->
+        <div id="tab4" class="tab-content">
+            <div class="card">
+                <h3>🧠 核心商业逻辑</h3>
+                <p>BD是公司的<span class="highlight">情报中枢与价值翻译官</span>。将技术参数转化为市场价值，将一线炮火声传递给后方研发。</p>
+            </div>
+            <div class="card">
+                <h3>📜 核心关注动作</h3>
+                <p>密切追踪竞品（如江丰电子）定价与动态；紧盯客户（如燕东微）最新扩产招标公告；研读最新地方半导体补贴政策。</p>
+            </div>
+            <div class="card">
+                <h3>💬 BD行动指南</h3>
+                <p>"不要只死记硬背'5200Gs'。要多和内部PIE工程师沟通，搞懂这个参数在ASML设备里到底解决什么痛点。只有把晦涩的技术翻译成客户听得懂的'降本增效'，报告和展厅才有灵魂。"</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openTab(evt, tabName) {
+        // 隐藏所有内容
+        var tabcontent = document.getElementsByClassName("tab-content");
+        for (var i = 0; i < tabcontent.length; i++) {
+            tabcontent[i].style.display = "none";
+            tabcontent[i].classList.remove("active");
+        }
+
+        // 移除所有按钮的 active 状态
+        var tablinks = document.getElementsByClassName("tab-btn");
+        for (var i = 0; i < tablinks.length; i++) {
+            tablinks[i].className = tablinks[i].className.replace(" active", "");
+        }
+
+        // 显示当前选中的内容，并加上 active 状态
+        document.getElementById(tabName).style.display = "block";
+        document.getElementById(tabName).classList.add("active");
+        evt.currentTarget.className += " active";
+    }
+</script>
+
+</body>
+</html>

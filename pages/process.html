@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>180nm 逻辑芯片工艺流程 (FEOL)</title>
+    <style>
+        /* Apple HIG 核心视觉规范 */
+        :root {
+            --bg-color: #F2F2F7;
+            --panel-bg: #FFFFFF;
+            --primary-text: #1D1D1F;
+            --secondary-text: #8E8E93;
+            --accent-blue: #007AFF;
+            --border-radius: 16px;
+            --shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+            color: var(--primary-text);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; gap: 20px;
+            height: 100vh; box-sizing: border-box;
+        }
+
+        .progress-container {
+            background: var(--panel-bg); padding: 20px; border-radius: var(--border-radius);
+            box-shadow: var(--shadow); display: flex; align-items: center; justify-content: space-between;
+        }
+        .step-indicator { font-size: 18px; font-weight: 700; color: var(--accent-blue); width: 120px;}
+        .progress-bar-bg { flex: 1; height: 8px; background: #E5E5EA; border-radius: 4px; margin: 0 20px; overflow: hidden;}
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #5AC8FA, #007AFF); width: 0%; transition: width 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); }
+
+        .main-content { display: flex; gap: 20px; flex: 1; min-height: 450px; }
+
+        .canvas-wrapper {
+            flex: 2; background: var(--panel-bg); border-radius: var(--border-radius);
+            box-shadow: var(--shadow); position: relative; padding: 20px; display: flex; flex-direction: column;
+        }
+        .canvas-title { font-size: 14px; font-weight: 600; color: var(--secondary-text); margin-bottom: 10px; }
+        canvas { width: 100%; flex: 1; display: block; border-radius: 8px; background: #FAFAFC; border: 1px solid #E5E5EA; overflow: hidden;}
+
+        .info-panel {
+            flex: 1; background: var(--panel-bg); border-radius: var(--border-radius);
+            padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column;
+        }
+        .info-title { font-size: 22px; font-weight: 700; margin: 0 0 20px 0; color: var(--primary-text); }
+        .param-box { background: #F8F9FA; padding: 15px; border-radius: 12px; margin-bottom: 15px; border-left: 4px solid var(--accent-blue); }
+        .param-label { font-size: 12px; color: var(--secondary-text); margin-bottom: 6px; font-weight: 600;}
+        .param-value { font-size: 15px; font-weight: 600; color: #3A3A3C; margin: 0; line-height: 1.4;}
+        .desc-box { font-size: 14px; line-height: 1.6; color: #495057; padding: 10px 0; }
+
+        .controls { display: flex; gap: 15px; justify-content: center; margin-top: auto; padding-top: 20px;}
+        button {
+            padding: 14px 40px; border-radius: 999px; font-size: 16px; font-weight: 600;
+            cursor: pointer; transition: all 0.2s; border: none; flex: 1;
+        }
+        .btn-prev { background: #E5E5EA; color: #8E8E93; }
+        .btn-prev:not(:disabled):hover { background: #D1D1D6; color: var(--primary-text); }
+        .btn-next { background: var(--accent-blue); color: white; box-shadow: 0 4px 12px rgba(0,122,255,0.3); }
+        .btn-next:hover { opacity: 0.9; transform: translateY(-1px); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; transform: none;}
+    </style>
+</head>
+<body>
+
+    <div class="progress-container">
+        <div class="step-indicator" id="step-counter">Step 0 / 6</div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="canvas-wrapper">
+            <div class="canvas-title">🔬 横截面物理结构动态演进 (Cross-Section View)</div>
+            <canvas id="processCanvas"></canvas>
+        </div>
+
+        <div class="info-panel">
+            <h2 class="info-title" id="info-title">裸硅片准备 (Wafer Start)</h2>
+            <div class="param-box">
+                <div class="param-label">关键工艺参数 (Recipe)</div>
+                <div class="param-value" id="info-params">P型硅底板<br>电阻率: 8~12 ohm/cm</div>
+            </div>
+            <div class="desc-box" id="info-desc">一切的基础。这是一片经过高度抛光、清洗干净的纯净硅晶圆，作为后续所有器件生长的"地基"。</div>
+            <div class="controls">
+                <button class="btn-prev" id="btn-prev" disabled>上一步</button>
+                <button class="btn-next" id="btn-next">下一步</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stepData = [
+            { title: "Step 0: 裸硅片 (Wafer Start)", params: "P型硅 (P-Substrate)<br>电阻率: 8~12 ohm/cm", desc: "一切的基础。这是一片经过高度抛光、清洗干净的纯净硅晶圆，作为后续所有器件生长的'地基'。" },
+            { title: "Step 1: 衬垫氧化与氮化硅", params: "Pad Oxide: 110Å<br>Nitride (Si3N4): 1625Å<br>750°C LPCVD", desc: "在硅片表面生长极薄的二氧化硅以缓解物理应力，随后沉积厚厚的氮化硅层，作为后续刻蚀和研磨(CMP)的超硬阻挡层。" },
+            { title: "Step 2: 浅沟槽隔离刻蚀", params: "STI Etch (浅沟槽刻蚀)<br>干法等离子体刻蚀", desc: "使用高能等离子体向下精准刻蚀出沟槽 (Trench)。这些沟槽将用来物理隔离不同的晶体管，防止它们互相漏电。" },
+            { title: "Step 3: 高密度等离子体填充", params: "HDP CVD Oxide: 5800Å<br>快速退火: 1100°C", desc: "使用化学气相沉积，用二氧化硅填满刚才挖出的沟槽，并厚厚地覆盖在整个表面，确保内部没有气泡空洞。" },
+            { title: "Step 4: CMP平坦化", params: "CMP (化学机械平坦化)<br>热磷酸 (H3PO4) 剥离", desc: "像打磨地板一样，把多余的氧化硅磨平，遇到坚硬的氮化硅停止。随后用化学药水把氮化硅剥离，留下完美的平齐 STI 隔离区。" },
+            { title: "Step 5: 阱区注入 (Well Implant)", params: "高能离子注入 (Ion Implant)<br>1000°C, 10sec 快速热退火", desc: "关键步骤！通过掩膜版，向硅内部轰击磷离子(N阱)和硼离子(P阱)，为PMOS和NMOS准备好专属的导电区域。" },
+            { title: "Step 6: 多晶硅栅极 (Poly Gate)", params: "Poly 多晶硅: 2000Å<br>栅氧生长: 800°C", desc: "造出晶体管的'大门'。先生长极其精密的绝缘栅极氧化层，然后沉积掺杂的多晶硅并刻蚀成型，控制电流的开关。" }
+        ];
+
+        let currentStep = 0;
+        const totalSteps = stepData.length - 1;
+        let animationTime = 0;
+
+        const canvas = document.getElementById('processCanvas');
+        const ctx = canvas.getContext('2d');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            updateUI();
+            renderLoop(); // 启动连续动画引擎
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth - 40;
+            canvas.height = canvas.parentElement.clientHeight - 60;
+        }
+
+        btnNext.onclick = () => { if (currentStep < totalSteps) { currentStep++; updateUI(); } };
+        btnPrev.onclick = () => { if (currentStep > 0) { currentStep--; updateUI(); } };
+
+        function updateUI() {
+            const data = stepData[currentStep];
+            document.getElementById('info-title').innerHTML = data.title;
+            document.getElementById('info-params').innerHTML = data.params;
+            document.getElementById('info-desc').innerHTML = data.desc;
+            document.getElementById('step-counter').innerText = `Step ${currentStep} / ${totalSteps}`;
+            document.getElementById('progress-fill').style.width = `${(currentStep / totalSteps) * 100}%`;
+
+            btnPrev.disabled = currentStep === 0;
+            btnNext.disabled = currentStep === totalSteps;
+            btnNext.style.background = currentStep === totalSteps ? '#34C759' : '#007AFF';
+            btnNext.innerText = currentStep === totalSteps ? "工艺完成" : "下一步";
+        }
+
+        // 核心渲染循环
+        function renderLoop() {
+            animationTime++;
+            draw();
+            requestAnimationFrame(renderLoop);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const w = canvas.width; const h = canvas.height;
+
+            // 物理常量
+            const surfaceY = h * 0.65;
+            const trenchDepth = h * 0.22;
+            const padOxH = 8;
+            const nitH = 35;
+
+            const t1 = { x: 0, w: w * 0.15 };
+            const m1 = { x: w * 0.15, w: w * 0.3 }; // NMOS 岛
+            const t2 = { x: w * 0.45, w: w * 0.1 };
+            const m2 = { x: w * 0.55, w: w * 0.3 }; // PMOS 岛
+            const t3 = { x: w * 0.85, w: w * 0.15 };
+
+            // --- 0. 画高科技 CAD 底层网格 ---
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.lineWidth = 1;
+            for(let i=0; i<w; i+=25) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,h); ctx.stroke(); }
+            for(let i=0; i<h; i+=25) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(w,i); ctx.stroke(); }
+
+            // --- 1. 底层 P-Substrate (带有立体渐变) ---
+            let siGrad = ctx.createLinearGradient(0, surfaceY, 0, h);
+            siGrad.addColorStop(0, '#E5E5EA'); siGrad.addColorStop(1, '#AEAEB2');
+            ctx.fillStyle = siGrad;
+
+            if (currentStep < 2) {
+                ctx.fillRect(0, surfaceY, w, h - surfaceY);
+            } else {
+                ctx.beginPath(); ctx.moveTo(0, h);
+                ctx.lineTo(t1.x, surfaceY + trenchDepth); ctx.lineTo(t1.x + t1.w, surfaceY + trenchDepth);
+                ctx.lineTo(m1.x, surfaceY); ctx.lineTo(m1.x + m1.w, surfaceY);
+                ctx.lineTo(t2.x, surfaceY + trenchDepth); ctx.lineTo(t2.x + t2.w, surfaceY + trenchDepth);
+                ctx.lineTo(m2.x, surfaceY); ctx.lineTo(m2.x + m2.w, surfaceY);
+                ctx.lineTo(t3.x, surfaceY + trenchDepth); ctx.lineTo(t3.x + t3.w, surfaceY + trenchDepth);
+                ctx.lineTo(w, h); ctx.fill();
+
+                // 沟槽内阴影增强立体感
+                ctx.fillStyle = 'rgba(0,0,0,0.05)';
+                ctx.fillRect(t1.x, surfaceY, t1.w, trenchDepth);
+                ctx.fillRect(t2.x, surfaceY, t2.w, trenchDepth);
+                ctx.fillRect(t3.x, surfaceY, t3.w, trenchDepth);
+            }
+
+            // --- 2. Pad Oxide & Nitride (带高光和化学式) ---
+            ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+            if (currentStep >= 1 && currentStep <= 3) {
+                let drawOxNit = (x, width) => {
+                    // 橙色 Pad Ox
+                    ctx.fillStyle = '#FF9500'; ctx.fillRect(x, surfaceY - padOxH, width, padOxH);
+                    // 蓝色 Nitride (带立体渐变)
+                    let nitGrad = ctx.createLinearGradient(0, surfaceY - padOxH - nitH, 0, surfaceY - padOxH);
+                    nitGrad.addColorStop(0, '#34C759'); nitGrad.addColorStop(1, '#007AFF');
+                    ctx.fillStyle = nitGrad;
+                    // 开启阴影
+                    ctx.shadowColor = 'rgba(0,0,0,0.15)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
+                    ctx.fillRect(x, surfaceY - padOxH - nitH, width, nitH);
+                    ctx.shadowColor = 'transparent'; // 重置阴影
+                    // 写化学式
+                    ctx.fillStyle = '#FFFFFF'; ctx.fillText('Si3N4', x + width/2, surfaceY - padOxH - 12);
+                };
+
+                if (currentStep === 1) drawOxNit(0, w);
+                else { drawOxNit(m1.x, m1.w); drawOxNit(m2.x, m2.w); }
+            }
+
+            // --- 3. HDP Oxide (半透明质感) ---
+            if (currentStep >= 3) {
+                ctx.fillStyle = 'rgba(90, 200, 250, 0.85)'; // 剔透的天蓝色
+                if (currentStep === 3) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, surfaceY - padOxH - nitH - 25); ctx.lineTo(w, surfaceY - padOxH - nitH - 25);
+                    ctx.lineTo(w, surfaceY + trenchDepth); ctx.lineTo(t3.x, surfaceY + trenchDepth);
+                    ctx.lineTo(m2.x + m2.w, surfaceY); ctx.lineTo(m2.x, surfaceY);
+                    ctx.lineTo(t2.x + t2.w, surfaceY + trenchDepth); ctx.lineTo(t2.x, surfaceY + trenchDepth);
+                    ctx.lineTo(m1.x + m1.w, surfaceY); ctx.lineTo(m1.x, surfaceY);
+                    ctx.lineTo(t1.x + t1.w, surfaceY + trenchDepth); ctx.lineTo(0, surfaceY + trenchDepth);
+                    ctx.fill();
+                    ctx.fillStyle = '#005a9e'; ctx.fillText('HDP SiO2', w/2, surfaceY - padOxH - nitH - 8);
+                } else {
+                    ctx.fillRect(t1.x, surfaceY, t1.w, trenchDepth);
+                    ctx.fillRect(t2.x, surfaceY, t2.w, trenchDepth);
+                    ctx.fillRect(t3.x, surfaceY, t3.w, trenchDepth);
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillText('STI', t2.x + t2.w/2, surfaceY + trenchDepth/2 + 4);
+                }
+            }
+
+            // --- 4. N-Well & P-Well 及离子注入动画 (Step 5+) ---
+            if (currentStep >= 5) {
+                let drawWell = (x, width, color1, color2, label, labelColor) => {
+                    let wellGrad = ctx.createLinearGradient(0, surfaceY, 0, surfaceY + trenchDepth * 1.8);
+                    wellGrad.addColorStop(0, color1); wellGrad.addColorStop(1, color2);
+                    ctx.fillStyle = wellGrad;
+                    ctx.fillRect(x - 5, surfaceY, width + 10, trenchDepth * 1.8);
+                    ctx.fillStyle = labelColor; ctx.font = 'bold 15px sans-serif';
+                    ctx.fillText(label, x + width/2, surfaceY + 50);
+                };
+
+                // 绘制阱区
+                drawWell(m1.x, m1.w, 'rgba(52, 199, 89, 0.4)', 'rgba(52, 199, 89, 0)', 'P-Well', '#34C759');
+                drawWell(m2.x, m2.w, 'rgba(175, 82, 222, 0.4)', 'rgba(175, 82, 222, 0)', 'N-Well', '#AF52DE');
+
+                // 🌟 动态离子注入射线动画 (仅在 Step 5 播放)
+                if (currentStep === 5) {
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([12, 15]);
+                    ctx.lineDashOffset = -animationTime * 2; // 粒子下落效果
+
+                    // 给 P-Well 注入硼离子 (红色光束)
+                    ctx.strokeStyle = 'rgba(255, 59, 48, 0.6)';
+                    for(let i = m1.x + 20; i < m1.x + m1.w; i += 30) {
+                        ctx.beginPath(); ctx.moveTo(i, surfaceY - 100); ctx.lineTo(i, surfaceY); ctx.stroke();
+                    }
+                    // 给 N-Well 注入磷离子 (紫色光束)
+                    ctx.strokeStyle = 'rgba(175, 82, 222, 0.6)';
+                    for(let i = m2.x + 20; i < m2.x + m2.w; i += 30) {
+                        ctx.beginPath(); ctx.moveTo(i, surfaceY - 100); ctx.lineTo(i, surfaceY); ctx.stroke();
+                    }
+                    ctx.setLineDash([]); // 恢复实线
+                }
+            }
+
+            // --- 5. 多晶硅栅极 Poly Gate 3D 效果 (Step 6) ---
+            if (currentStep === 6) {
+                const gateW = 34; const gateH = 55;
+                let drawGate = (x) => {
+                    const cx = x + m1.w/2; // 中心点
+                    // 薄薄的亮黄色栅氧 (Gate Oxide)
+                    ctx.fillStyle = '#FFCC00'; ctx.fillRect(cx - gateW/2, surfaceY - 5, gateW, 5);
+                    // 红色立体多晶硅
+                    let polyGrad = ctx.createLinearGradient(cx - gateW/2, 0, cx + gateW/2, 0);
+                    polyGrad.addColorStop(0, '#FF3B30'); polyGrad.addColorStop(0.5, '#FF6961'); polyGrad.addColorStop(1, '#D70015');
+                    ctx.fillStyle = polyGrad;
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 5; ctx.shadowOffsetX = 3; ctx.shadowOffsetY = 2;
+                    ctx.fillRect(cx - gateW/2, surfaceY - 5 - gateH, gateW, gateH);
+                    ctx.shadowColor = 'transparent';
+                    // 标签
+                    ctx.fillStyle = '#FFFFFF'; ctx.font = 'bold 11px sans-serif';
+                    ctx.fillText('Poly-Si', cx, surfaceY - 5 - gateH/2 + 4);
+                };
+                drawGate(m1.x); // NMOS Gate
+                drawGate(m2.x); // PMOS Gate
+            }
+
+            // --- 基准线 ---
+            ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(0, surfaceY); ctx.lineTo(w, surfaceY); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    </script>
+</body>
+</html>

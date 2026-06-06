@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>半导体制造虚拟晶圆厂 2.0</title>
+    <style>
+        :root {
+            /* Apple HIG 系统级色彩 */
+            --system-gray6: #F2F2F7;
+            --system-blue: #007AFF;
+            --label-color: #1D1D1F;
+            --secondary-label: #86868B;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--system-gray6);
+            color: var(--label-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        /* 顶部标题区 */
+        .header {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            font-weight: 600;
+            color: var(--label-color);
+            letter-spacing: -0.5px;
+            margin-bottom: 12px;
+        }
+
+        .header .subtitle {
+            font-size: 1.1em;
+            color: var(--secondary-label);
+            font-weight: 400;
+        }
+
+        /* 网格布局 */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        /* 设备卡片 - Apple 风格 */
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 28px;
+            transition: all 0.3s cubic-bezier(0.25, 0.1, 0.5, 1);
+            cursor: pointer;
+            position: relative;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.08);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .card-icon {
+            font-size: 2.2em;
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--label-color);
+        }
+
+        .card-description {
+            font-size: 0.95em;
+            color: var(--secondary-label);
+            line-height: 1.6;
+            margin-bottom: 18px;
+            min-height: 64px;
+        }
+
+        .card-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .feature-tag {
+            padding: 6px 14px;
+            background: rgba(0, 122, 255, 0.08);
+            border-radius: 999px;
+            font-size: 0.85em;
+            color: var(--system-blue);
+            font-weight: 500;
+        }
+
+        /* 胶囊按钮 - Apple 风格 */
+        .enter-btn {
+            width: 100%;
+            padding: 14px 24px;
+            font-size: 1em;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+            font-weight: 500;
+            background: var(--system-blue);
+            border: none;
+            border-radius: 999px;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.25, 0.1, 0.5, 1);
+        }
+
+        .enter-btn:hover {
+            background: #0051D5;
+            transform: scale(1.02);
+        }
+
+        .enter-btn:active {
+            transform: scale(0.98);
+        }
+
+        .enter-btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 底部信息 */
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding: 30px;
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        .footer p {
+            color: var(--secondary-label);
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            font-weight: 400;
+        }
+
+        .footer .version {
+            color: var(--system-blue);
+            font-weight: 500;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .header .subtitle {
+                font-size: 1em;
+            }
+
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 加载动画 - Apple 风格 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(242, 242, 247, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeOut 0.5s ease-out 0.8s forwards;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        .loading-text {
+            font-size: 1.5em;
+            color: var(--label-color);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay">
+        <div class="loading-text">虚拟晶圆厂启动中...</div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>半导体制造虚拟晶圆厂 2.0</h1>
+            <p class="subtitle">Semiconductor Virtual Fab - 请选择要进入的设备实验室</p>
+        </div>
+
+        <div class="grid-container">
+            <!-- 光刻机 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔬</div>
+                    <div class="card-title">Twinscan 光刻机</div>
+                </div>
+                <div class="card-description">
+                    全球最先进的 EUV 光刻系统，双工件台设计，支持 7nm 及以下先进制程节点的精密曝光工艺。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">双工件台</span>
+                    <span class="feature-tag">EUV曝光</span>
+                    <span class="feature-tag">纳米级精度</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('lithography')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 涂胶显影 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🎨</div>
+                    <div class="card-title">涂胶显影设备 (Track)</div>
+                </div>
+                <div class="card-description">
+                    自动化光刻胶涂布与显影系统，集成匀胶、软烘、显影、坚膜等多道工序，确保晶圆表面光刻胶的完美质量。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">匀胶显影</span>
+                    <span class="feature-tag">热板烘烤</span>
+                    <span class="feature-tag">自动化</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('track')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 炉管 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔥</div>
+                    <div class="card-title">热氧化炉管 (Furnace)</div>
+                </div>
+                <div class="card-description">
+                    高温热处理设备，用于氧化、扩散、退火等工艺。可精确控制温度曲线，批量处理多片晶圆。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">高温氧化</span>
+                    <span class="feature-tag">离子扩散</span>
+                    <span class="feature-tag">批处理</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('furnace')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- CVD -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⚡</div>
+                    <div class="card-title">等离子体增强 CVD (PECVD)</div>
+                </div>
+                <div class="card-description">
+                    利用等离子体在低温下沉积高质量薄膜。沉积 SiNx、SiO2 等介质层，完美解决温度敏感材料的沉积难题。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">等离子体增强</span>
+                    <span class="feature-tag">低温沉积</span>
+                    <span class="feature-tag">高速沉积</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('cvd')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- PVD -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🧲</div>
+                    <div class="card-title">磁控溅射 PVD</div>
+                </div>
+                <div class="card-description">
+                    物理气相沉积设备，通过磁控溅射技术沉积金属薄膜。对比传统直流溅射，实现"低温、高速"的金属化工艺。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">磁控溅射</span>
+                    <span class="feature-tag">金属沉积</span>
+                    <span class="feature-tag">洛伦兹力</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('pvd')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 刻蚀 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">⚡</div>
+                    <div class="card-title">ICP 干法刻蚀</div>
+                </div>
+                <div class="card-description">
+                    电感耦合等离子体刻蚀系统，实现各向异性的垂直刻蚀。精确控制源功率和偏压功率，平衡刻蚀速率与选择比。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">ICP等离子体</span>
+                    <span class="feature-tag">各向异性</span>
+                    <span class="feature-tag">高选择比</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('etching')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 量测设备 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🔍</div>
+                    <div class="card-title">量测设备 (Metrology)</div>
+                </div>
+                <div class="card-description">
+                    AOI 光学检测与 CD-SEM 电子束量测设备培训。学习晶圆传输机制、真空系统原理、以及纳米级关键尺寸测量技术。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">AOI光学检测</span>
+                    <span class="feature-tag">CD-SEM量测</span>
+                    <span class="feature-tag">真空传片</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('metrology')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 180纳米流程 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🏭</div>
+                    <div class="card-title">180nm 逻辑芯片制造流程</div>
+                </div>
+                <div class="card-description">
+                    完整的 180 纳米逻辑芯片制造工艺流程，从衬底准备到最终封装，涵盖全流程的工艺步骤与质量控制。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">全流程展示</span>
+                    <span class="feature-tag">工艺集成</span>
+                    <span class="feature-tag">质量控制</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('process')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+
+            <!-- 直线电机 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">🚄</div>
+                    <div class="card-title">直线电机与海尔贝克阵列</div>
+                </div>
+                <div class="card-description">
+                    展示 5200Gs 单侧聚磁海尔贝克阵列驱动的直线电机系统，实现纳米级定位精度和极高的加速度性能。
+                </div>
+                <div class="card-features">
+                    <span class="feature-tag">海尔贝克阵列</span>
+                    <span class="feature-tag">5200Gs聚磁</span>
+                    <span class="feature-tag">纳米级精度</span>
+                </div>
+                <button class="enter-btn" onclick="navigateTo('linear_motor')">
+                    <span>进入实验室</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>© 2026 半导体制造虚拟晶圆厂 2.0</p>
+            <p>版本 <span class="version">2.0</span> | 持续更新中 | 专业的半导体工艺培训平台</p>
+            <p>🎓 面向高校教学与企业培训 | 🏭 覆盖全工艺流程模拟</p>
+        </div>
+    </div>
+
+    <script>
+        // 页面跳转函数（通知父窗口）
+        function navigateTo(pageName) {
+            // 检查是否在 iframe 中
+            if (window.parent !== window) {
+                // 通知父窗口切换页面
+                window.parent.postMessage({
+                    type: 'navigate',
+                    page: pageName
+                }, '*');
+            } else {
+                // 如果不在 iframe 中，直接跳转
+                window.location.href = `../index.html?page=${pageName}`;
+            }
+        }
+
+        // 添加键盘快捷键支持
+        document.addEventListener('keydown', (e) => {
+            const keyMap = {
+                '0': 'lithography',
+                '1': 'track',
+                '2': 'furnace',
+                '3': 'cvd',
+                '4': 'pvd',
+                '5': 'etching',
+                '6': 'metrology',
+                '7': 'process',
+                '8': 'linear_motor'
+            };
+
+            if (keyMap[e.key]) {
+                navigateTo(keyMap[e.key]);
+            }
+        });
+
+        // 页面加载完成后的欢迎信息
+        window.addEventListener('load', () => {
+            console.log('🏭 半导体制造虚拟晶圆厂 2.0 已启动');
+            console.log('🎓 提示：点击卡片或使用键盘 0-8 快速进入各设备实验室');
+        });
+    </script>
+</body>
+</html>

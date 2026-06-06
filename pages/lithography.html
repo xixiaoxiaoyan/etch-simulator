@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>Twinscan 双工件台系统</title>
+    <style>
+        /* Apple HIG 核心视觉规范 */
+        :root {
+            --bg-color: #F2F2F7;
+            --panel-bg: #FFFFFF;
+            --primary-text: #1D1D1F;
+            --secondary-text: #8E8E93;
+            --accent-blue: #007AFF;
+            --accent-purple: #5E5CE6;
+            --border-radius: 16px;
+            --shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+            color: var(--primary-text);
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; gap: 20px;
+            height: 100vh; box-sizing: border-box;
+        }
+        /* 顶部数据看板 */
+        .top-data-bar { display: flex; gap: 15px; }
+        .data-card {
+            flex: 1; background: var(--panel-bg); border-radius: var(--border-radius);
+            padding: 15px; text-align: center; box-shadow: var(--shadow);
+        }
+        .data-card .label { font-size: 13px; color: var(--secondary-text); font-weight: 500;}
+        .data-card .value { color: #34C759; font-size: 22px; font-weight: 600; margin-top: 6px; }
+
+        /* 主体布局 */
+        .main-content { display: flex; gap: 20px; flex: 1; min-height: 500px; }
+
+        /* 左侧：物理模拟器 Canvas */
+        .canvas-container {
+            flex: 2; background: var(--panel-bg); border-radius: var(--border-radius);
+            box-shadow: var(--shadow); position: relative; display: flex; flex-direction: column; overflow: hidden;
+        }
+        .canvas-header {
+            padding: 15px 20px; font-weight: 600; font-size: 14px;
+            border-bottom: 1px solid #E5E5EA; display: flex; justify-content: space-between;
+        }
+        .status-badge { color: var(--accent-blue); font-size: 13px; font-weight: 500; }
+        canvas { flex: 1; width: 100%; display: block; }
+
+        /* 底部图例 */
+        .legend-bar {
+            display: flex; justify-content: center; gap: 20px; padding: 15px;
+            font-size: 12px; color: var(--secondary-text); border-top: 1px solid #E5E5EA;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .color-box { width: 12px; height: 12px; border-radius: 3px; }
+
+        /* 右侧：专家解析面板 */
+        .expert-panel {
+            flex: 1; background: var(--panel-bg); border-radius: var(--border-radius);
+            padding: 24px; box-shadow: var(--shadow); overflow-y: auto; display: flex; flex-direction: column;
+        }
+        .expert-panel h3 { margin-top: 0; display: flex; align-items: center; gap: 8px; font-size: 18px; }
+        .expert-block { background: #F8F9FA; padding: 16px; border-radius: 12px; margin-bottom: 15px; }
+        .expert-block h4 { margin: 0 0 8px 0; color: var(--accent-blue); font-size: 14px; }
+        .expert-block p { font-size: 13px; line-height: 1.6; margin: 0; color: #3A3A3C; }
+
+        /* 控制按钮 */
+        .controls { margin-top: auto; text-align: center; padding-top: 20px; border-top: 1px solid #E5E5EA; }
+        button {
+            background: var(--accent-blue); color: white; border: none;
+            padding: 14px 30px; border-radius: 999px; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: opacity 0.2s; width: 100%;
+        }
+        button:hover { opacity: 0.85; }
+    </style>
+</head>
+<body>
+
+    <div class="top-data-bar">
+        <div class="data-card"><div class="label">光源波长</div><div class="value">193nm</div></div>
+        <div class="data-card"><div class="label">数值孔径 (NA)</div><div class="value">0.93</div></div>
+        <div class="data-card"><div class="label">极限分辨率</div><div class="value">51.9nm</div></div>
+        <div class="data-card"><div class="label">系统产能 (WPH)</div><div class="value" style="color: var(--accent-blue);" id="wph-display">295</div></div>
+    </div>
+
+    <div class="main-content">
+        <div class="canvas-container">
+            <div class="canvas-header">
+                <span>🔄 Twinscan 双工件台系统</span>
+                <span class="status-badge" id="status-text">系统待机中</span>
+            </div>
+            <canvas id="lithoCanvas"></canvas>
+            <div class="legend-bar">
+                <div class="legend-item"><div class="color-box" style="background:rgba(255, 59, 48, 0.2); border: 1px solid #FF3B30"></div>量测工位</div>
+                <div class="legend-item"><div class="color-box" style="background:rgba(52, 199, 89, 0.2); border: 1px solid #34C759"></div>曝光工位</div>
+                <div class="legend-item"><div class="color-box" style="background:var(--accent-blue)"></div>工件台 A</div>
+                <div class="legend-item"><div class="color-box" style="background:var(--accent-purple)"></div>工件台 B</div>
+                <div class="legend-item"><div class="color-box" style="background:#FFCC00; border-radius: 50%;"></div>晶圆 Wafer</div>
+            </div>
+        </div>
+
+        <div class="expert-panel">
+            <h3>🔬 专家深度解析：Twinscan</h3>
+
+            <div class="expert-block">
+                <h4>物理瓶颈与破局</h4>
+                <p>为何需要双工件台？因为光刻机中最耗时的步骤是<strong>晶圆地形的对齐与量测</strong>。ASML 创造性地引入了空间并行计算的概念：一台在极紫外光下曝光，另一台在旁边进行精密量测。</p>
+            </div>
+
+            <div class="expert-block" style="background: rgba(0, 122, 255, 0.05);">
+                <h4>极限平滑换台 (Swap)</h4>
+                <p>两台作业完成后，系统必须在毫秒级时间内完成位置交换。为了防止穿模碰撞，系统采用了极其复杂的非线性绕行算法，将极其昂贵的投影物镜实现 100% 运转，彻底引爆产能。</p>
+            </div>
+
+            <div class="controls">
+                <!-- 光刻机类型选择器 -->
+                <div style="margin-bottom: 15px;">
+                    <label style="font-size: 13px; font-weight: 600; color: var(--secondary-text); display: block; margin-bottom: 8px;">光刻机类型</label>
+                    <select id="machineType" style="width: 100%; padding: 10px 15px; border-radius: 12px; border: 1px solid #E5E5EA; background: #F8F9FA; font-size: 14px; color: var(--primary-text); cursor: pointer;">
+                        <option value="krf">DUV 干法 (KrF 248nm)</option>
+                        <option value="arf">DUV 干法 (ArF 193nm)</option>
+                        <option value="immersion">DUV 浸没式 (ArF 193nm + 水)</option>
+                        <option value="euv">EUV 极紫外 (13.5nm)</option>
+                    </select>
+                </div>
+                <button id="startBtn">启动 / 暂停并行作业</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 【核心修复1】延迟初始化，确保 Flexbox 布局完成，宽高非 0
+        window.addEventListener('load', () => {
+            setTimeout(initEngine, 200);
+        });
+
+        function initEngine() {
+            const canvas = document.getElementById('lithoCanvas');
+            const ctx = canvas.getContext('2d');
+            const wrapper = canvas.parentElement;
+            const statusText = document.getElementById('status-text');
+
+            // 获取真实物理尺寸
+            canvas.width = wrapper.clientWidth;
+            canvas.height = wrapper.clientHeight - 100; // 减去 header 和 legend 的高度
+
+            // 【核心修复2】极端情况兜底，防止 NaN
+            if (canvas.width <= 0 || isNaN(canvas.width)) canvas.width = 800;
+            if (canvas.height <= 0 || isNaN(canvas.height)) canvas.height = 400;
+
+            const centerY = canvas.height / 2;
+            const measureX = canvas.width * 0.25;
+            const exposeX = canvas.width * 0.75;
+
+            let stageA = { x: measureX, y: centerY, type: 'Measure', progress: 0 };
+            let stageB = { x: exposeX, y: centerY, type: 'Expose', progress: 0 };
+            let isSwapping = false;
+            let isRunning = false;
+
+            // 【新增】光刻机配置数据
+            const machineConfigs = {
+                krf: {
+                    name: 'KrF 248nm',
+                    wavelength: 248,
+                    na: 0.65,
+                    resolution: 96.6,
+                    wph: 180,
+                    spotColor: 'rgba(85, 239, 203, 0.9)', // 青色光斑
+                    scanSpeed: 0.5, // 曝光速度
+                    scanFreq: 1 // 扫描频率基数
+                },
+                arf: {
+                    name: 'ArF 193nm',
+                    wavelength: 193,
+                    na: 0.75,
+                    resolution: 77.2,
+                    wph: 220,
+                    spotColor: 'rgba(85, 239, 203, 0.9)', // 青色光斑
+                    scanSpeed: 0.5,
+                    scanFreq: 1
+                },
+                immersion: {
+                    name: 'ArF 193nm + 水',
+                    wavelength: 193,
+                    na: 1.35,
+                    resolution: 42.9,
+                    wph: 280,
+                    spotColor: 'rgba(0, 255, 200, 0.95)', // 更亮的青色光斑
+                    scanSpeed: 0.6,
+                    scanFreq: 1.2
+                },
+                euv: {
+                    name: 'EUV 13.5nm',
+                    wavelength: 13.5,
+                    na: 0.33,
+                    resolution: 20.4,
+                    wph: 150,
+                    spotColor: '#AF52DE', // 炫酷的紫红色
+                    scanSpeed: 0.8,
+                    scanFreq: 2.5 // 更快的扫描频率，体现高能特性
+                }
+            };
+
+            // 当前选中的光刻机配置
+            let currentMachine = machineConfigs.immersion; // 默认浸没式
+
+            // 【新增】交互式操作教学数据
+            const tutorialData = {
+                krf: {
+                    title: '🔬 DUV 干法工艺深度解析',
+                    visualSection: {
+                        title: '📐 视觉变化说明',
+                        content: '当前 Canvas 中曝光工位显示<strong>青色光斑</strong>，以标准频率步进扫描。KrF 准分子激光器发射 248nm 波长的深紫外光，通过折射透镜系统将电路图案投影到晶圆表面。光斑的青色调代表深紫外光谱的可见化呈现，步进速度反映了相对较成熟的制程工艺特点。'
+                    },
+                    techSection: {
+                        title: '🧠 硬核原理解析',
+                        content: '<strong>KrF (Krypton Fluoride) 准分子激光</strong>是深紫外光刻的里程碑技术。由于 248nm 波长较长，根据瑞利判据 R = k₁·λ/NA，其理论极限分辨率约为 96-110nm。这意味着 KrF 主要适用于 <strong>250nm - 130nm 制程节点</strong>，如早期的奔腾 4 处理器制造。虽然已被更先进的 ArF 取代，但 KrF 设备仍在某些特定领域（如功率器件、MEMS）保持应用价值。'
+                    }
+                },
+                arf: {
+                    title: '🔬 DUV 干法工艺深度解析 (ArF)',
+                    visualSection: {
+                        title: '📐 视觉变化说明',
+                        content: '曝光工位继续呈现<strong>青色光斑</strong>效果，但扫描精度相比 KrF 有所提升。ArF 激光器发射 193nm 波长的深紫外光，处于当前主流 DUV 工艺的核心频段。青色光斑的步进频率反映了 193nm 光源在标准空气环境下的作业特性，为后续浸没式技术奠定基础。'
+                    },
+                    techSection: {
+                        title: '🧠 硬核原理解析',
+                        content: '<strong>ArF (Argon Fluoride) 准分子激光</strong>将光刻波长推至 193nm，是半导体制造史上应用最久的光源技术。在干法（空气）环境下，受限于 n=1 的折射率，数值孔径 NA 最大只能达到 0.93，对应<strong>理论极限分辨率约 52nm</strong>。ArF 193nm 曾支撑了从 130nm 到 45nm 的多代制程演进，但随着摩尔定律逼近物理极限，干法 ArF 已无法满足 28nm 及以下节点的精度需求。'
+                    }
+                },
+                immersion: {
+                    title: '🔬 DUV 浸没式工艺深度解析',
+                    visualSection: {
+                        title: '📐 视觉变化说明',
+                        content: '曝光工位的<strong>青色光斑更加明亮</strong>，扫描频率加快 20%。这是因为在投影透镜与晶圆之间引入了<strong>超纯去离子水</strong>作为浸没液体。水的折射率 n=1.44 显著改变了光路传播特性，使光斑看起来更加通透锐利。加快的扫描速度体现了浸没式技术在提升 NA 后带来的产能优势。'
+                    },
+                    techSection: {
+                        title: '🧠 硬核原理解析',
+                        content: '<strong>浸没式光刻 (Immersion Lithography)</strong>是突破干法极限的革命性方案。通过在最后一面透镜和晶圆之间填充折射率 1.44 的纯水，数值孔径从 0.93 飙升至 1.35，突破了物理上 n≤1 的限制。根据分辨率公式，NA 的提升直接将<strong>理论极限推进至 42nm</strong>。这项技术使 193nm 光源能够支撑 7nm 节点的多重曝光工艺，被誉为"延续摩尔定律的救命稻草"，当前全球 90% 以上的先进芯片仍依赖浸没式 ArF 设备制造。'
+                    }
+                },
+                euv: {
+                    title: '🔬 EUV 极紫外工艺深度解析',
+                    visualSection: {
+                        title: '📐 视觉变化说明',
+                        content: '曝光工位的光斑突变为<strong>炫酷的紫红色 (#AF52DE)</strong>，并伴随发光晕影和水平扫描线增强效果。扫描频率提升至 2.5 倍，体现极紫外光的高能特性。紫红色视觉化呈现了 13.5nm 极高频光子的能量特征，而额外的发光效果则暗示了 EUV 系统中极端复杂的反射光学路径和真空环境。'
+                    },
+                    techSection: {
+                        title: '🧠 硬核原理解析',
+                        content: '<strong>极紫外光刻 (EUV Lithography)</strong>是人类制造技术的巅峰之作。13.5nm 波长的光子会被几乎所有物质（包括空气和玻璃）强烈吸收，因此 EUV 系统必须在<strong>超高真空</strong>环境下运行，且不能使用传统折射透镜。ASML 采用极端复杂的<strong>多层钼/硅反射镜</strong>（每面反射镜由 40-50 层纳米涂层组成，反射率仅 70%左右）来引导光路。尽管当前 EUV 的 NA 仅为 0.33（下一代 High-NA EUV 将达到 0.55），但 13.5nm 波长使其<strong>理论分辨率达到 20nm</strong>，这是 7nm、5nm、3nm 制程的唯一解决方案。每台 EUV 设备包含超过 100,000 个零部件，造价高达 1.5 亿美元，代表了人类精密制造的极限。'
+                    }
+                }
+            };
+
+            // 【新增】更新顶部数据看板
+            function updateDashboard() {
+                document.querySelectorAll('.data-card .value').forEach((el, idx) => {
+                    if (idx === 0) el.innerText = currentMachine.wavelength + 'nm';
+                    if (idx === 1) el.innerText = currentMachine.na.toFixed(2);
+                    if (idx === 2) el.innerText = currentMachine.resolution.toFixed(1) + 'nm';
+                    if (idx === 3) {
+                        el.innerText = currentMachine.wph;
+                        el.style.color = 'var(--accent-blue)';
+                    }
+                });
+            }
+
+            // 【新增】动态更新专家面板内容
+            function updateExpertPanel(machineType) {
+                const tutorial = tutorialData[machineType];
+                const expertPanel = document.querySelector('.expert-panel');
+                const machineSelector = document.getElementById('machineType').parentElement.outerHTML; // 保存选择器
+
+                // 构建新的 HTML 结构
+                const newHTML = `
+                    <h3>${tutorial.title}</h3>
+
+                    <div class="expert-block" style="background: rgba(255, 149, 0, 0.08);">
+                        <h4>${tutorial.visualSection.title}</h4>
+                        <p>${tutorial.visualSection.content}</p>
+                    </div>
+
+                    <div class="expert-block" style="background: rgba(94, 92, 230, 0.08);">
+                        <h4>${tutorial.techSection.title}</h4>
+                        <p>${tutorial.techSection.content}</p>
+                    </div>
+
+                    <div class="controls">
+                        ${machineSelector}
+                        <button id="startBtn">启动 / 暂停并行作业</button>
+                    </div>
+                `;
+
+                // 更新面板内容
+                expertPanel.innerHTML = newHTML;
+
+                // 重新绑定选择器事件（因为 innerHTML 更新后事件监听器会丢失）
+                document.getElementById('machineType').addEventListener('change', function(e) {
+                    const selectedType = e.target.value;
+                    currentMachine = machineConfigs[selectedType];
+                    updateDashboard();
+                    updateExpertPanel(selectedType); // 联动更新专家面板
+                });
+
+                // 重新绑定按钮事件（因为 innerHTML 更新后事件监听器会丢失）
+                document.getElementById('startBtn').onclick = () => {
+                    isRunning = !isRunning;
+                    const statusText = document.getElementById('status-text');
+                    statusText.innerText = isRunning ? "双台并行极速作业中..." : "系统已暂停";
+                    statusText.style.color = isRunning ? "#34C759" : "#FF3B30";
+                };
+            }
+
+            // 初始化数据看板
+            updateDashboard();
+
+            // 初始化专家面板内容
+            updateExpertPanel('immersion');
+
+            // 设置默认选项
+            document.getElementById('machineType').value = 'immersion';
+
+            function draw() {
+                // 清空画布
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // 1. 画背景网格 (极简风格)
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.03)';
+                ctx.lineWidth = 1;
+                for(let i=0; i<canvas.width; i+=30) { ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,canvas.height); ctx.stroke(); }
+                for(let i=0; i<canvas.height; i+=30) { ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(canvas.width,i); ctx.stroke(); }
+
+                // 2.画工位提示框及细节文字
+                ctx.lineWidth = 1;
+                ctx.textAlign = 'center';
+
+                // --- 量测工位 (Measure) ---
+                ctx.strokeStyle = 'rgba(255, 59, 48, 0.5)';
+                ctx.strokeRect(measureX - 100, centerY - 100, 200, 200);
+
+                // 顶部文字
+                ctx.fillStyle = '#FF3B30';
+                ctx.font = 'bold 14px -apple-system, sans-serif';
+                ctx.fillText('量测工位 (Measure)', measureX, centerY - 112);
+
+                // 内部的 '+' 号对齐网格矩阵
+                ctx.fillStyle = 'rgba(255, 59, 48, 0.25)';
+                ctx.font = '12px monospace';
+                for(let i = -3; i <= 3; i++) {
+                    for(let j = -3; j <= 3; j++) {
+                        ctx.fillText('+', measureX + i*22, centerY + j*22 + 4);
+                    }
+                }
+
+                // --- 曝光工位 (Expose) ---
+                ctx.strokeStyle = 'rgba(52, 199, 89, 0.5)';
+                ctx.strokeRect(exposeX - 100, centerY - 100, 200, 200);
+
+                // 顶部文字
+                ctx.fillStyle = '#34C759';
+                ctx.font = 'bold 14px -apple-system, sans-serif';
+                ctx.fillText('曝光工位 (Expose)', exposeX, centerY - 112);
+
+                // --- 绘制台子核心函数 ---
+                function drawStage(stage, color) {
+                    // 【核心修复3】弃用 ctx.roundRect，改用兼容性最强的 fillRect
+                    // 画方形工件台底座
+                    ctx.fillStyle = color;
+                    ctx.fillRect(stage.x - 65, stage.y - 65, 130, 130);
+
+                    // 画晶圆 Wafer (圆形)
+                    ctx.fillStyle = '#FFCC00';
+                    ctx.beginPath();
+                    ctx.arc(stage.x, stage.y, 48, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 作业动画
+                    if (!isSwapping) {
+                        if (stage.type === 'Measure') {
+                            // 红色激光扫描线
+                            ctx.fillStyle = '#FF3B30';
+                            let scanY = stage.y - 45 + (stage.progress % 100) / 100 * 90;
+                            ctx.fillRect(stage.x - 40, scanY, 80, 3);
+                        } else if (stage.type === 'Expose') {
+                            // 【新增】动态光斑效果 - 根据光刻机类型变化
+                            const freq = currentMachine.scanFreq; // 扫描频率
+                            const gridX = stage.x - 30 + (Math.floor(stage.progress / (10 / freq)) % 4) * 15;
+                            const gridY = stage.y - 30 + Math.floor((stage.progress % 100) / 25) * 15;
+
+                            // 绘制光斑
+                            ctx.fillStyle = currentMachine.spotColor;
+
+                            // EUV 特效：添加额外的发光效果
+                            if (currentMachine.name === 'EUV 13.5nm') {
+                                // 主光斑
+                                ctx.fillRect(gridX, gridY, 15, 15);
+                                // 发光晕影
+                                ctx.fillStyle = 'rgba(175, 82, 222, 0.3)';
+                                ctx.fillRect(gridX - 2, gridY - 2, 19, 19);
+                                // 扫描线效果
+                                ctx.fillStyle = 'rgba(175, 82, 222, 0.15)';
+                                ctx.fillRect(stage.x - 45, gridY, 90, 3);
+                            } else {
+                                // DUV 标准光斑
+                                ctx.fillRect(gridX, gridY, 15, 15);
+                            }
+                        }
+                    }
+                }
+
+                // 3. 渲染工件台
+                drawStage(stageA, '#007AFF'); // Stage A 蓝
+                drawStage(stageB, '#5E5CE6'); // Stage B 紫
+
+                // 4. 物理逻辑更新
+                if (isRunning) {
+                    if (!isSwapping) {
+                        stageA.progress += 0.8;
+                        // 【新增】曝光速度根据光刻机类型动态调整
+                        stageB.progress += currentMachine.scanSpeed;
+                        if (stageA.progress >= 100 && Math.floor(stageB.progress) >= 100) {
+                            isSwapping = true;
+                            statusText.innerText = "🚨 触发避让换台 (Swap)...";
+                            statusText.style.color = "#FF9500";
+                        }
+                    } else {
+                        // 换台算法 (平滑绕行)
+                        let targetAx = stageA.type === 'Measure' ? exposeX : measureX;
+                        let targetBx = stageB.type === 'Expose' ? measureX : exposeX;
+
+                        stageA.x += (targetAx - stageA.x) * 0.05;
+                        stageB.x += (targetBx - stageB.x) * 0.05;
+
+                        // Y 轴正弦波上下错开防撞
+                        let peakY = 120;
+                        stageA.y = centerY - Math.sin(Math.PI * (stageA.x - measureX) / (exposeX - measureX)) * peakY;
+                        stageB.y = centerY + Math.sin(Math.PI * (stageB.x - measureX) / (exposeX - measureX)) * peakY;
+
+                        // 抵达判断
+                        if (Math.abs(stageA.x - targetAx) < 2) {
+                            stageA.x = targetAx; stageB.x = targetBx;
+                            stageA.y = centerY; stageB.y = centerY;
+                            stageA.progress = 0; stageB.progress = 0;
+                            // 互换身份
+                            let tempType = stageA.type; stageA.type = stageB.type; stageB.type = tempType;
+                            isSwapping = false;
+
+                            statusText.innerText = "双台并行极速作业中...";
+                            statusText.style.color = "#34C759";
+                            // 动态增加产量
+                            let wph = document.getElementById('wph-display');
+                            wph.innerText = parseInt(wph.innerText) + 1;
+                        }
+                    }
+                }
+
+                // 维持心跳
+                requestAnimationFrame(draw);
+            }
+
+            // 首次启动绘制
+            draw();
+        }
+    </script>
+</body>
+</html>

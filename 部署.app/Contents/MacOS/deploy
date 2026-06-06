@@ -1,0 +1,2 @@
+#!/bin/bash
+open -a Terminal.app "cd /Users/xi/Desktop/etch-simulator && npx vercel --prod --yes && echo '部署完成！您的网站地址在上方显示。' && read"

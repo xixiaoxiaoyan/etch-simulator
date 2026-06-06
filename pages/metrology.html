@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>量测设备认识 - 半导体学习2.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            background: #F2F2F7;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .header {
+            padding: 30px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            padding: 30px 40px;
+            background: #fafafa;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .segmented-control {
+            display: flex;
+            background: #e5e5e5;
+            border-radius: 8px;
+            padding: 4px;
+            position: relative;
+        }
+
+        .segmented-control button {
+            padding: 10px 24px;
+            border: none;
+            background: transparent;
+            font-size: 15px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            position: relative;
+            z-index: 1;
+        }
+
+        .segmented-control button.active {
+            color: #007aff;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .segmented-control button:hover:not(.active) {
+            color: #333;
+        }
+
+        .main-content {
+            display: flex;
+            padding: 40px;
+            gap: 40px;
+        }
+
+        .canvas-container {
+            flex: 0 0 60%;
+            background: #fafafa;
+            border-radius: 12px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .canvas-container h3 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        #metrologyCanvas {
+            width: 100%;
+            height: 500px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .info-panel {
+            flex: 0 0 40%;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .info-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 24px;
+            border-left: 4px solid #007aff;
+        }
+
+        .info-card h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-card h3::before {
+            content: "●";
+            color: #007aff;
+        }
+
+        .info-card p {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .info-card .step-indicator {
+            display: inline-block;
+            background: #007aff;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .info-card .action-detail {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .info-card .action-detail strong {
+            color: #007aff;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            padding: 30px 40px;
+            background: #fafafa;
+            border-top: 1px solid #e5e5e5;
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-primary {
+            background: #007aff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0051d5;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #007aff;
+            border: 2px solid #007aff;
+        }
+
+        .btn-secondary:hover {
+            background: #f0f8ff;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 16px;
+            padding: 16px;
+            background: white;
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .canvas-container,
+            .info-panel {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>量测设备认识</h1>
+            <p>Metrology Equipment Training - AOI & CD-SEM Transfer Simulation</p>
+        </div>
+
+        <div class="mode-selector">
+            <div class="segmented-control">
+                <button id="aoiBtn" class="active" onclick="switchMode('aoi')">AOI 光学检测</button>
+                <button id="cdsemBtn" onclick="switchMode('cdsem')">CD-SEM 电子束量测</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-container">
+                <h3>设备俯视图 - Equipment Top-down View</h3>
+                <canvas id="metrologyCanvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #FFD700;"></div>
+                        <span>晶圆 Wafer</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4A90D9;"></div>
+                        <span>机械臂 Robot</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #50C878;"></div>
+                        <span>传送模块 EFEM</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #9B59B6;"></div>
+                        <span>主腔体 Chamber</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-panel">
+                <div class="info-card">
+                    <span class="step-indicator">当前步骤: <span id="currentStep">0</span>/4</span>
+                    <h3>核心原理介绍</h3>
+                    <p id="principleText">AOI（Automated Optical Inspection）自动光学检测设备利用高分辨率光学镜头和CCD/CMOS传感器，在不接触晶圆的情况下进行2D/3D缺陷检测。适用于金属层、通孔、阻焊层等多层工艺的缺陷识别。</p>
+                </div>
+
+                <div class="info-card">
+                    <h3>动作详解</h3>
+                    <div class="action-detail" id="actionDetail">
+                        <strong>Step 0 - 准备状态:</strong><br>
+                        晶圆当前静置于 FOUP（Front Opening Unified Pod）片盒中，等待传输指令。FOUP 提供洁净的封装环境，防止晶圆在传输过程中受到微粒污染。
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-secondary" id="prevBtn" onclick="prevStep()" disabled>← 上一步</button>
+            <button class="btn btn-primary" id="nextBtn" onclick="nextStep()">下一步 →</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('metrologyCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentMode = 'aoi';
+        let currentStep = 0;
+        let animationId = null;
+        let waferPos = { x: 0, y: 0, targetX: 0, targetY: 0 };
+        let isAnimating = false;
+
+        const steps = {
+            aoi: [
+                {
+                    principle: "AOI（Automated Optical Inspection）自动光学检测设备利用高分辨率光学镜头和CCD/CMOS传感器，在不接触晶圆的情况下进行2D/3D缺陷检测。适用于金属层、通孔、阻焊层等多层工艺的缺陷识别。",
+                    action: "<strong>Step 0 - 准备状态:</strong><br>晶圆当前静置于 FOUP（Front Opening Unified Pod）片盒中，等待传输指令。FOUP 提供洁净的封装环境，防止晶圆在传输过程中受到微粒污染。"
+                },
+                {
+                    principle: "EFEM（Equipment Front End Module）设备前端模块是晶圆传输的核心区域，配备高精度真空机械手臂和寻边器（Aligner），负责在 FOUP 和主机之间安全传递晶圆。",
+                    action: "<strong>Step 1 - 机械臂取片:</strong><br>真空机械手臂伸入 FOUP，利用伯努利夹具（Bernoulli chuck）通过气流悬浮吸取晶圆，避免直接接触造成污染。晶圆被传送至 Aligner 寻边器位置。"
+                },
+                {
+                    principle: "Aligner 寻边器通过光学识别系统读取晶圆边缘的刻号（Notch/Fidet）和定位平边，计算出晶圆的精确中心坐标和旋转角度，确保后续工艺的定位精度达到微米级。",
+                    action: "<strong>Step 2 - 晶圆对齐:</strong><br>晶圆在 Aligner 上高速旋转，光学传感器扫描边缘特征进行定位。此过程将晶圆的位置误差校正至 ±1μm 以内，保证检测时的重复精度。"
+                },
+                {
+                    principle: "Chuck 承载台是精密气浮平台，通过真空吸附固定晶圆，并配备 X-Y-θ 三轴精密位移系统，可将晶圆精准定位至光学镜头焦平面下方。",
+                    action: "<strong>Step 3 - 晶圆就位:</strong><br>对齐完成的晶圆被机械臂放置于主机的 Chuck 承载台上。真空吸附启动，晶圆被牢牢固定，同时气浮系统确保平台移动时的平稳性。"
+                },
+                {
+                    principle: "AOI 检测时，高亮度 LED 光源以特定角度照射晶圆表面，光学镜头捕获反射光图像。通过明场（Bright Field）和暗场（Dark Field）照明切换，可识别划痕、颗粒、短路、断路等多种缺陷类型。",
+                    action: "<strong>Step 4 - 光学扫描:</strong><br>光学镜头下降至工作距离，LED 光源阵列启动，Chuck 载台按照预设的扫描路径（Raster/Spiral 模式）步进移动。系统实时采集图像并与参考数据库比对，标记出所有疑似缺陷位置。"
+                }
+            ],
+            cdsem: [
+                {
+                    principle: "CD-SEM（Critical Dimension Scanning Electron Microscope）关键尺寸扫描电子显微镜利用聚焦电子束扫描样品表面，通过检测二次电子（SE）和背散射电子（BSE）信号生成高分辨率图像，可测量纳米级线宽、接触孔尺寸等关键参数。",
+                    action: "<strong>Step 0 - 准备状态:</strong><br>晶圆静置于 FOUP 中。CD-SEM 是真空设备，需要通过 Load Lock 进样室来实现大气环境与真空环境的过渡，避免直接破坏主腔体的真空度。"
+                },
+                {
+                    principle: "Load Lock 真空进样室是一个过渡腔体，配备独立的抽气系统。晶圆从大气环境进入后，进样室门关闭并开始抽真空，当压力达到 10⁻⁵ Torr 级别时，方可与主真空腔体连通。",
+                    action: "<strong>Step 1 - 送入进样室:</strong><br>大气机械臂将晶圆放置于 Load Lock 进样室内的预置台上。进样室外门关闭，密封锁紧，真空泵组开始工作。此过程通常需要 30-60 秒。"
+                },
+                {
+                    principle: "真空获取是 CD-SEM 的关键步骤。采用干泵（Dry Pump）+ 分子泵（Turbo Pump）组合，先将压力从大气压降至 10⁻³ Torr，再通过离子泵（Ion Pump）进一步抽至 10⁻⁵ ~ 10⁻⁶ Torr 的超高真空状态，防止电子束散射。",
+                    action: "<strong>Step 2 - 抽取真空:</strong><br>Load Lock 正在快速抽真空。当真空度达到要求后，内侧阀门（Gate Valve）缓慢打开，此时进样室与主真空腔体连通，为下一步传输做好准备。"
+                },
+                {
+                    principle: "真空机械臂采用磁流体密封技术，在保持真空密封的同时实现多自由度运动。它将晶圆从 Load Lock 传送至 Stage 样品台，全程必须在真空环境中完成，避免空气进入破坏真空度。",
+                    action: "<strong>Step 3 - 真空传输:</strong><br>内部真空机械臂从 Load Lock 中取出晶圆，沿导轨移动至 Vacuum Chamber 的 Stage 样品台上。Stage 采用压电陶瓷驱动，定位精度可达纳米级。"
+                },
+                {
+                    principle: "电子光学系统包括电子枪（Electron Gun）、电磁透镜（Electromagnetic Lens）和扫描线圈。电子枪发射的高能电子束（通常 1-5 keV）被聚焦成直径 1-5nm 的探针，逐点扫描晶圆表面，激发出的二次电子被探测器接收形成图像。",
+                    action: "<strong>Step 4 - 电子束扫描:</strong><br>电子枪发射电子束，在样品表面进行光栅扫描。通过测量特征边缘的信号强度分布，可精确计算出线宽（CD）、侧壁角度（SWA）等关键尺寸参数，测量精度可达 1-2nm。"
+                }
+            ]
+        };
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = 500 * dpr;
+            canvas.style.width = container.clientWidth + 'px';
+            canvas.style.height = '500px';
+            ctx.scale(dpr, dpr);
+            draw();
+        }
+
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            updateUI();
+        }
+
+        function switchMode(mode) {
+            if (isAnimating) return;
+
+            currentMode = mode;
+            currentStep = 0;
+
+            document.getElementById('aoiBtn').classList.toggle('active', mode === 'aoi');
+            document.getElementById('cdsemBtn').classList.toggle('active', mode === 'cdsem');
+
+            updateUI();
+            draw();
+        }
+
+        function updateUI() {
+            const stepData = steps[currentMode][currentStep];
+            document.getElementById('currentStep').textContent = currentStep;
+            document.getElementById('principleText').textContent = stepData.principle;
+            document.getElementById('actionDetail').innerHTML = stepData.action;
+
+            document.getElementById('prevBtn').disabled = currentStep === 0;
+            document.getElementById('nextBtn').disabled = currentStep === 4;
+        }
+
+        function nextStep() {
+            if (currentStep < 4 && !isAnimating) {
+                currentStep++;
+                updateUI();
+                animateWafer();
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 0 && !isAnimating) {
+                currentStep--;
+                updateUI();
+                animateWafer();
+            }
+        }
+
+        function animateWafer() {
+            isAnimating = true;
+            const startPos = getWaferPosition(currentStep - 1 >= 0 ? currentStep - 1 : 0);
+            const endPos = getWaferPosition(currentStep);
+
+            waferPos = { ...startPos };
+            const progress = { value: 0 };
+
+            function animate() {
+                progress.value += 0.03;
+
+                if (progress.value >= 1) {
+                    waferPos = { ...endPos };
+                    isAnimating = false;
+                    draw();
+                    return;
+                }
+
+                const eased = easeInOutCubic(progress.value);
+                waferPos.x = startPos.x + (endPos.x - startPos.x) * eased;
+                waferPos.y = startPos.y + (endPos.y - startPos.y) * eased;
+
+                draw();
+                animationId = requestAnimationFrame(animate);
+            }
+
+            animate();
+        }
+
+        function easeInOutCubic(t) {
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function getWaferPosition(step) {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = 500;
+
+            if (currentMode === 'aoi') {
+                const positions = [
+                    { x: width * 0.12, y: height * 0.35 },
+                    { x: width * 0.38, y: height * 0.5 },
+                    { x: width * 0.38, y: height * 0.5 },
+                    { x: width * 0.72, y: height * 0.5 },
+                    { x: width * 0.72, y: height * 0.5 }
+                ];
+                return positions[step];
+            } else {
+                const positions = [
+                    { x: width * 0.1, y: height * 0.5 },
+                    { x: width * 0.32, y: height * 0.5 },
+                    { x: width * 0.32, y: height * 0.5 },
+                    { x: width * 0.68, y: height * 0.5 },
+                    { x: width * 0.68, y: height * 0.5 }
+                ];
+                return positions[step];
+            }
+        }
+
+        function draw() {
+            const width = canvas.width / (window.devicePixelRatio || 1);
+            const height = 500;
+
+            ctx.clearRect(0, 0, width, height);
+
+            if (currentMode === 'aoi') {
+                drawAOIStructure(width, height);
+            } else {
+                drawCDSEMSructure(width, height);
+            }
+
+            drawWafer();
+
+            if (currentMode === 'aoi' && currentStep === 4) {
+                drawScanningBeam(width, height);
+            } else if (currentMode === 'cdsem' && currentStep === 4) {
+                drawElectronBeam(width, height);
+            } else if (currentMode === 'cdsem' && currentStep === 2) {
+                drawVacuumPumping(width, height);
+            } else if (currentMode === 'aoi' && currentStep === 2) {
+                drawWaferRotation();
+            }
+        }
+
+        function drawAOIStructure(width, height) {
+            const foupWidth = width * 0.18;
+            const efemWidth = width * 0.28;
+            const toolWidth = width * 0.32;
+            const moduleHeight = height * 0.7;
+            const startY = height * 0.15;
+
+            ctx.fillStyle = '#E8E8E8';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = '#CCCCCC';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 20; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * width / 20, 0);
+                ctx.lineTo(i * width / 20, height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * height / 20);
+                ctx.lineTo(width, i * height / 20);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#B8B8B8';
+            ctx.fillRect(width * 0.02, startY + moduleHeight - 15, foupWidth - 4, 20);
+
+            ctx.fillStyle = '#D0D0D0';
+            ctx.fillRect(width * 0.04, startY + 30, foupWidth * 0.42, moduleHeight - 50);
+            ctx.fillRect(width * 0.04 + foupWidth * 0.5, startY + 30, foupWidth * 0.42, moduleHeight - 50);
+
+            ctx.fillStyle = '#50C878';
+            ctx.fillRect(width * 0.22, startY, efemWidth, moduleHeight);
+
+            ctx.fillStyle = '#3A9D68';
+            ctx.fillRect(width * 0.24, startY + 10, efemWidth - 20, moduleHeight - 20);
+
+            ctx.fillStyle = '#4A90D9';
+            ctx.beginPath();
+            ctx.arc(width * 0.36, height * 0.5, 25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#3A80C9';
+            ctx.beginPath();
+            ctx.arc(width * 0.36, height * 0.5, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#404040';
+            ctx.fillRect(width * 0.28, height * 0.38, 50, 8);
+            ctx.fillRect(width * 0.28, height * 0.62, 50, 8);
+
+            ctx.fillStyle = '#FFA500';
+            ctx.beginPath();
+            ctx.arc(width * 0.42, height * 0.5, 18, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 10px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ALIGNER', width * 0.42, height * 0.53);
+
+            ctx.fillStyle = '#9B59B6';
+            ctx.fillRect(width * 0.52, startY, toolWidth, moduleHeight);
+
+            ctx.fillStyle = '#8B49A6';
+            ctx.fillRect(width * 0.54, startY + 10, toolWidth - 20, moduleHeight - 20);
+
+            ctx.fillStyle = '#606060';
+            ctx.fillRect(width * 0.68, height * 0.38, 80, 80);
+
+            ctx.fillStyle = '#707070';
+            ctx.beginPath();
+            ctx.arc(width * 0.72, height * 0.5, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#404040';
+            ctx.fillRect(width * 0.68, height * 0.15, 80, 60);
+
+            ctx.fillStyle = '#A0A0A0';
+            ctx.fillRect(width * 0.70, height * 0.18, 15, 50);
+            ctx.fillRect(width * 0.73, height * 0.18, 15, 50);
+
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 11px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('FOUP', width * 0.11, startY + moduleHeight / 2);
+            ctx.fillText('EFEM', width * 0.36, startY + moduleHeight / 2);
+            ctx.fillText('MAIN TOOL', width * 0.68 + toolWidth / 2, startY + moduleHeight / 2);
+
+            ctx.font = '9px -apple-system, sans-serif';
+            ctx.fillText('Robot', width * 0.36, height * 0.54);
+            ctx.fillText('Chuck', width * 0.72, height * 0.54);
+            ctx.fillText('Lens', width * 0.72, height * 0.2);
+
+            drawLabel(width * 0.04, startY + 15, 'FOUP 1', '#666');
+            drawLabel(width * 0.04 + foupWidth * 0.5, startY + 15, 'FOUP 2', '#666');
+        }
+
+        function drawCDSEMSructure(width, height) {
+            const foupWidth = width * 0.16;
+            const efemWidth = width * 0.2;
+            const loadLockWidth = width * 0.18;
+            const chamberWidth = width * 0.28;
+            const moduleHeight = height * 0.7;
+            const startY = height * 0.15;
+
+            ctx.fillStyle = '#E8E8E8';
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = '#CCCCCC';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < 20; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * width / 20, 0);
+                ctx.lineTo(i * width / 20, height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * height / 20);
+                ctx.lineTo(width, i * height / 20);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#B8B8B8';
+            ctx.fillRect(width * 0.02, startY + moduleHeight - 15, foupWidth - 4, 20);
+
+            ctx.fillStyle = '#D0D0D0';
+            ctx.fillRect(width * 0.04, startY + 30, foupWidth * 0.9, moduleHeight - 50);
+
+            ctx.fillStyle = '#50C878';
+            ctx.fillRect(width * 0.22, startY, efemWidth, moduleHeight);
+
+            ctx.fillStyle = '#3A9D68';
+            ctx.fillRect(width * 0.24, startY + 10, efemWidth - 20, moduleHeight - 20);
+
+            ctx.fillStyle = '#4A90D9';
+            ctx.beginPath();
+            ctx.arc(width * 0.32, height * 0.5, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#3A80C9';
+            ctx.beginPath();
+            ctx.arc(width * 0.32, height * 0.5, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#E74C3C';
+            ctx.fillRect(width * 0.44, startY, loadLockWidth, moduleHeight);
+
+            ctx.fillStyle = '#C0392B';
+            ctx.fillRect(width * 0.46, startY + 15, loadLockWidth - 20, moduleHeight - 30);
+
+            ctx.strokeStyle = '#FFC107';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(width * 0.46, startY + 15, loadLockWidth - 20, moduleHeight - 30);
+
+            ctx.fillStyle = '#9B59B6';
+            ctx.fillRect(width * 0.64, startY, chamberWidth, moduleHeight);
+
+            ctx.fillStyle = '#8B49A6';
+            ctx.fillRect(width * 0.66, startY + 15, chamberWidth - 20, moduleHeight - 30);
+
+            ctx.fillStyle = '#606060';
+            ctx.fillRect(width * 0.72, height * 0.35, 90, 90);
+
+            ctx.fillStyle = '#505050';
+            ctx.beginPath();
+            ctx.arc(width * 0.765, height * 0.5, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#2C3E50';
+            ctx.fillRect(width * 0.74, height * 0.2, 50, 40);
+
+            ctx.fillStyle = '#34495E';
+            ctx.fillRect(width * 0.76, height * 0.22, 10, 35);
+
+            ctx.fillStyle = '#ECF0F1';
+            ctx.beginPath();
+            ctx.arc(width * 0.765, height * 0.25, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 11px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('FOUP', width * 0.11, startY + moduleHeight / 2);
+            ctx.fillText('EFEM', width * 0.32, startY + moduleHeight / 2);
+            ctx.fillText('LOAD LOCK', width * 0.53, startY + moduleHeight / 2);
+            ctx.fillText('VACUUM CHAMBER', width * 0.78, startY + moduleHeight / 2);
+
+            ctx.font = '9px -apple-system, sans-serif';
+            ctx.fillText('Atm Robot', width * 0.32, height * 0.54);
+            ctx.fillText('Vacuum Arm', width * 0.70, height * 0.58);
+            ctx.fillText('Stage', width * 0.765, height * 0.54);
+            ctx.fillText('E-Gun', width * 0.765, height * 0.28);
+
+            ctx.fillStyle = '#999';
+            ctx.font = '8px -apple-system, sans-serif';
+            ctx.fillText('Gate Valve', width * 0.64, height * 0.85);
+            ctx.fillText('Gate Valve', width * 0.64, height * 0.12);
+        }
+
+        function drawWafer() {
+            const pos = getWaferPosition(currentStep);
+            const radius = 22;
+
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#DAA520';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#DAA520';
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y - radius);
+            ctx.lineTo(pos.x, pos.y - radius + 8);
+            ctx.stroke();
+
+            ctx.fillStyle = '#C0C0C0';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, radius * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            for (let i = 0; i < 8; i++) {
+                const angle = (i * Math.PI * 2) / 8;
+                const startX = pos.x + Math.cos(angle) * radius * 0.4;
+                const startY = pos.y + Math.sin(angle) * radius * 0.4;
+                const endX = pos.x + Math.cos(angle) * radius * 0.85;
+                const endY = pos.y + Math.sin(angle) * radius * 0.85;
+
+                ctx.strokeStyle = 'rgba(218, 165, 32, 0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(endX, endY);
+                ctx.stroke();
+            }
+        }
+
+        function drawScanningBeam(width, height) {
+            const chuckX = width * 0.72;
+            const chuckY = height * 0.5;
+
+            ctx.strokeStyle = 'rgba(0, 150, 255, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(chuckX - 40, chuckY - 40);
+            ctx.lineTo(chuckX + 40, chuckY + 40);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(chuckX + 40, chuckY - 40);
+            ctx.lineTo(chuckX - 40, chuckY + 40);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const gradient = ctx.createLinearGradient(chuckX, height * 0.22, chuckX, chuckY - 30);
+            gradient.addColorStop(0, 'rgba(0, 200, 255, 0.8)');
+            gradient.addColorStop(1, 'rgba(0, 200, 255, 0.1)');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(chuckX - 3, height * 0.22);
+            ctx.lineTo(chuckX + 3, height * 0.22);
+            ctx.lineTo(chuckX + 15, chuckY - 30);
+            ctx.lineTo(chuckX - 15, chuckY - 30);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#00C8FF';
+            ctx.beginPath();
+            ctx.arc(chuckX, chuckY - 30, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#00C8FF';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(chuckX, chuckY - 30, 12, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function drawElectronBeam(width, height) {
+            const stageX = width * 0.765;
+            const stageY = height * 0.5;
+            const egunY = height * 0.25;
+
+            const gradient = ctx.createLinearGradient(stageX, egunY + 10, stageX, stageY - 28);
+            gradient.addColorStop(0, 'rgba(100, 200, 255, 0.9)');
+            gradient.addColorStop(0.5, 'rgba(50, 150, 255, 0.5)');
+            gradient.addColorStop(1, 'rgba(0, 100, 255, 0.2)');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.moveTo(stageX - 2, egunY + 10);
+            ctx.lineTo(stageX + 2, egunY + 10);
+            ctx.lineTo(stageX + 8, stageY - 28);
+            ctx.lineTo(stageX - 8, stageY - 28);
+            ctx.closePath();
+            ctx.fill();
+
+            for (let i = 0; i < 5; i++) {
+                const y = egunY + 15 + i * 8;
+                const alpha = 0.8 - i * 0.15;
+                ctx.strokeStyle = `rgba(100, 200, 255, ${alpha})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(stageX, y, 3, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#64C8FF';
+            ctx.beginPath();
+            ctx.arc(stageX, stageY - 28, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#64C8FF';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(stageX, stageY - 28, 10, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(100, 200, 255, 0.3)';
+            ctx.lineWidth = 1;
+            for (let r = 15; r <= 25; r += 5) {
+                ctx.beginPath();
+                ctx.arc(stageX, stageY - 28, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function drawVacuumPumping(width, height) {
+            const loadLockCenterX = width * 0.53;
+            const loadLockCenterY = height * 0.5;
+
+            const maxRadius = 35;
+            const gradient = ctx.createRadialGradient(
+                loadLockCenterX, loadLockCenterY, 5,
+                loadLockCenterX, loadLockCenterY, maxRadius
+            );
+            gradient.addColorStop(0, 'rgba(231, 76, 60, 0.8)');
+            gradient.addColorStop(0.5, 'rgba(192, 57, 43, 0.5)');
+            gradient.addColorStop(1, 'rgba(192, 57, 43, 0.1)');
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(loadLockCenterX, loadLockCenterY, maxRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(231, 76, 60, 0.6)';
+            ctx.lineWidth = 2;
+            for (let r = 10; r <= 30; r += 8) {
+                ctx.beginPath();
+                ctx.arc(loadLockCenterX, loadLockCenterY, r, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#FFF';
+            ctx.font = 'bold 10px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('VAC', loadLockCenterX, loadLockCenterY + 4);
+        }
+
+        function drawWaferRotation() {
+            const time = Date.now() / 500;
+            const pos = getWaferPosition(currentStep);
+            const radius = 22;
+
+            ctx.save();
+            ctx.translate(pos.x, pos.y);
+
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
+            ctx.lineWidth = 2;
+
+            for (let i = 0; i < 4; i++) {
+                const angle = time + (i * Math.PI * 2) / 4;
+                ctx.beginPath();
+                ctx.arc(0, 0, radius + 8 + i * 3, angle, angle + 0.5);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            if (!isAnimating) {
+                requestAnimationFrame(() => {
+                    if (currentStep === 2 && currentMode === 'aoi') {
+                        draw();
+                    }
+                });
+            }
+        }
+
+        function drawLabel(x, y, text, color) {
+            ctx.fillStyle = color;
+            ctx.font = 'bold 10px -apple-system, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(text, x, y);
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>

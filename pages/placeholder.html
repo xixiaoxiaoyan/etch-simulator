@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块建设中</title>
+    <style>
+        :root {
+            --system-gray6: #F2F2F7;
+            --system-blue: #007AFF;
+            --label-color: #1D1D1F;
+            --secondary-label: #86868B;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--system-gray6);
+            color: var(--label-color);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .placeholder-container {
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .icon {
+            font-size: 5em;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            font-weight: 600;
+            color: var(--label-color);
+            margin-bottom: 16px;
+            letter-spacing: -0.3px;
+        }
+
+        p {
+            font-size: 1.1em;
+            color: var(--secondary-label);
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-weight: 400;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 122, 255, 0.1);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 30px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--system-blue);
+            border-radius: 999px;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% {
+                width: 0%;
+                margin-left: 0;
+            }
+            50% {
+                width: 70%;
+                margin-left: 15%;
+            }
+            100% {
+                width: 0%;
+                margin-left: 100%;
+            }
+        }
+
+        .status {
+            display: inline-block;
+            padding: 10px 20px;
+            background: rgba(0, 122, 255, 0.08);
+            border: 1px solid rgba(0, 122, 255, 0.2);
+            border-radius: 999px;
+            font-size: 0.9em;
+            color: var(--system-blue);
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="placeholder-container">
+        <div class="icon">⚙️</div>
+        <h1>该模块正在建设中...</h1>
+        <p>我们正在努力开发这个培训模块，敬请期待！<br>更多精彩内容即将上线。</p>
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+        <div class="status">开发进度: 0%</div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cloudflare Pages 部署指南</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            color: #1D1D1F;
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .subtitle {
+            text-align: center;
+            color: #8E8E93;
+            margin-bottom: 40px;
+            font-size: 16px;
+        }
+        .step {
+            background: #F8F9FA;
+            border-left: 4px solid #007AFF;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+        .step-number {
+            display: inline-block;
+            background: #007AFF;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        .step-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1D1D1F;
+            margin-bottom: 10px;
+        }
+        .step-content {
+            color: #3A3A3C;
+            line-height: 1.6;
+        }
+        .button {
+            display: inline-block;
+            background: #007AFF;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            margin: 5px;
+        }
+        .button:hover {
+            background: #0051D5;
+        }
+        .highlight {
+            background: #FFEB3B;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        .folder-path {
+            background: #E5E5EA;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        .success-box {
+            background: #34C759;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 30px;
+        }
+        .login-info {
+            background: #FF9500;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Cloudflare Pages 部署指南</h1>
+        <p class="subtitle">5 步完成网站发布（无需命令行）</p>
+
+        <div class="login-info">
+            <strong>🔐 登录信息：</strong><br>
+            用户名：demo &nbsp;|&nbsp; 密码：SemiTech@2026
+        </div>
+
+        <div class="step">
+            <div class="step-title"><span class="step-number">1</span>打开 Cloudflare Pages</div>
+            <div class="step-content">
+                点击下方按钮打开 Cloudflare Pages：<br><br>
+                <a href="https://pages.cloudflare.com/" target="_blank" class="button">🔗 打开 Cloudflare Pages</a>
+                <br><br>
+                如果没有账号，点击右上角 <span class="highlight">"Sign Up"</span> 注册（免费）
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title"><span class="step-number">2</span>创建新项目</div>
+            <div class="step-content">
+                登录后，点击 <span class="highlight">"Create a project"</span> 或 <span class="highlight">"创建项目"</span> 按钮
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title"><span class="step-number">3</span>选择上传方式</div>
+            <div class="step-content">
+                点击 <span class="highlight">"Upload assets"</span>（上传资源）选项
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title"><span class="step-number">4</span>拖放项目文件夹</div>
+            <div class="step-content">
+                打开 Finder，找到这个文件夹：<br>
+                <div class="folder-path">/Users/xi/Desktop/etch-simulator</div>
+                <br>
+                <strong>直接把整个 <code>etch-simulator</code> 文件夹拖到浏览器窗口</strong><br><br>
+                项目名称填写：<span class="highlight">semi-learning-platform</span>
+            </div>
+        </div>
+
+        <div class="step">
+            <div class="step-title"><span class="step-number">5</span>开始部署</div>
+            <div class="step-content">
+                点击 <span class="highlight">"Deploy site"</span> 按钮<br><br>
+                等待 30-60 秒...
+            </div>
+        </div>
+
+        <div class="success-box">
+            <h3>🎉 部署完成！</h3>
+            <p style="margin-top: 10px;">您会看到类似这样的网址：</p>
+            <p style="font-size: 18px; font-weight: 600; margin: 10px 0;">
+                https://semi-learning-platform.pages.dev
+            </p>
+            <p>📱 复制这个网址，在浏览器打开即可访问您的网站！</p>
+        </div>
+
+        <div style="margin-top: 30px; padding: 20px; background: #E8F4FD; border-radius: 10px;">
+            <strong>💡 提示：</strong><br>
+            • 如果遇到问题，请随时告诉我<br>
+            • 整个过程只需要 2-3 分钟<br>
+            • 完全免费，全球 CDN 加速
+        </div>
+    </div>
+</body>
+</html>
